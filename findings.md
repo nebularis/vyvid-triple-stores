@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-87. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -231,6 +231,13 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-78](#tsd-78-a-float-or-double-divided-by-zero-is-unbound-on-rdflib-and-infinity-on-oxigraph) | a float or double, and a decimal, divided by zero | `INF` for a float or double, an error for a decimal | ✘ unbound for both | ✔ `INF`, and unbound for a decimal (0.5.13) | Observed, Documented |
 | [TSD-79](#tsd-79-rdflib-evaluates-a-sub-select-with-the-outer-querys-bindings-where-sparql-evaluates-it-on-its-own) | a grouped sub-select that reuses an outer variable it does not project | evaluated on its own, the variable local to it | ✘ the outer bindings fed in | ✔ (0.5.13) | Observed, Documented |
 | [TSD-80](#tsd-80-a-later-operation-of-one-update-request-sees-what-an-earlier-one-wrote-so-a-receipt-written-first-can-gate-the-rest-on-rdflib-oxigraph-and-jena-in-memory) | a request whose first operation inserts a marker under a guard over several rows, and whose later operations each require the marker | the operations of a request take effect in the order written | ✔ every later operation applies where the guard held and none where it did not (7.6.0) | ✔ the same (0.5.13). Jena ARQ 5.1.0 in memory, and Fuseki over TDB2 by HTTP at 5.1.0 and 6.2.0: ✔ the same. Oxigraph on disk by one client: ✔ the same | Observed |
+| [TSD-81](#tsd-81-dotnetrdf-returns-the-one-empty-solution-for-a-group-of-only-a-filter-joined-with-a-pattern-that-matches-nothing) | a group of only a filter, `{ FILTER(true) }`, joined with a pattern that matches nothing | no solution, since the identity joined with no solution is empty (`Join(Z, {})`) | ✔ no rows | ✔ no rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row with no bindings** | Observed, Documented |
+| [TSD-82](#tsd-82-dotnetrdf-returns-a-language-tagged-literal-with-no-text-for-encode_for_uri) | `ENCODE_FOR_URI("a b/c:d")` | `"a%20b%2Fc%3Ad"`, every character outside the unreserved set encoded | ✔ | ✔ (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a literal with an empty value and the language tag `a%20b/c:d`** | Observed, Documented |
+| [TSD-83](#tsd-83-dotnetrdf-evaluates-an-aggregate-inside-an-expression-once-for-each-solution-and-countdistinct-over-no-rows-has-no-row) | `SELECT (COUNT(*) + 1 AS ?n)` over two default-graph triples, and `COUNT(DISTINCT ?o)` over no rows | one group, so one row. `COUNT(DISTINCT)` over no rows is 0 | ✔ one row | ✔ one row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ two rows of 3, and `COUNT(DISTINCT)` over no rows unbound** | Observed, Documented |
+| [TSD-84](#tsd-84-dotnetrdf-skips-a-row-whose-value-is-an-error-in-sum-max-group_concat-and-count-of-an-expression) | `SUM`, `MAX`, `GROUP_CONCAT` and `COUNT(expr)` over an expression that errors on one row of the group | an error for the aggregate, so the result is unbound (18.5.1.3) | skips the row for some aggregates | unbound (0.5.13). Jena 5.1.0 unbound. **dotNetRDF 3.5.2: skips the row in every form, and `Min` is unbound where `Max` skips** | Observed, Documented |
+| [TSD-85](#tsd-85-dotnetrdf-does-not-show-a-bind-the-variable-of-a-values-block-before-it) | `VALUES ?c { 7 } BIND(?c + 1 AS ?d)` | the BIND sees `?c` from the VALUES block before it, so `?d` is 8 | ✔ 8 | ✔ 8 (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ `?d` unbound** | Observed, Documented |
+| [TSD-86](#tsd-86-dotnetrdf-refuses-a-bind-that-follows-a-triple-pattern-with-no-full-stop) | a `BIND` after a triple pattern with no full stop, `?s ?p ?o BIND(1 AS ?x)` | accepted (the grammar, 19.8) | ✔ accepted | ✔ accepted (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a parse error, and `?o . BIND(...)` accepted** | Observed, Documented |
+| [TSD-87](#tsd-87-dotnetrdf-divides-two-integers-to-an-integer-when-the-division-is-exact) | `6 / 3`, a division of two integers that is exact | `2`, an `xsd:decimal` (17.3) | ✔ a decimal | ✔ a decimal (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ an `xsd:integer` when exact, a decimal otherwise** | Observed, Documented |
 
 ## 6. The findings
 
@@ -2217,6 +2224,153 @@ Thirty listed rows among a thousand gave the same answers on each engine. Among 
 **What it means for a project.** A command over several rows can be lowered to one request, its receipt first under a joint guard and every other operation requiring the receipt, where the store applies a request as one transaction (TSD-06, TSD-66). The guard decides once, so no later operation can apply alone. Each operation keeps its own `WHERE`, so no two sweeps meet in one pattern. It does not by itself hold against a second writer on a store that lets concurrent updates through (TSD-73). On rdflib keep the listed rows and the store small in a test.
 
 **Reproduce it.** Load two rows, `<urn:a> <urn:seq> 1` and `<urn:b> <urn:seq> 4`, into graph `<urn:m>`, send the request above, and read graphs `<urn:r>` and `<urn:m>`. Then change `<urn:b>` to 5 before sending and read them again.
+
+### TSD-81. dotNetRDF returns the one empty solution for a group of only a filter joined with a pattern that matches nothing
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (18.5, the algebra) gives `Join(Z, {})` as empty. Source not read.
+
+**Context.** dotNetRDF was added as a fourth engine to LATTICE's SPARQL conformance probes. The probes run each case on rdflib, Oxigraph, Jena and dotNetRDF, and each cell where dotNetRDF differs is recorded as a finding.
+
+**What the store does.** A group `{ FILTER(true) }` is the identity solution, and joined with a pattern that matches nothing it has no solution (SPARQL 1.1, 18.5 algebra, `Join(Z, {})` is empty).
+
+```sparql
+SELECT * WHERE { { FILTER(true) } ?s ?p "nomatch" }
+```
+
+| Store | Rows |
+|---|---|
+| specification | none |
+| rdflib, Oxigraph and Jena | none, with the pattern in a `GRAPH` block as well |
+| dotNetRDF 3.5.2 (Leviathan) | one row with no bindings |
+
+dotNetRDF does the same for `GRAPH <g> { <s> <q> "3" . <s> <p> "nomatch" FILTER(true) }`, where a filter follows a ground match and hides a later pattern that fails. Without the filter, or with the failing pattern first, it agrees with the others.
+
+**Why.** Our reading is that the filter's group is evaluated as a solution that survives the join, and we have not read the engine's source to confirm it.
+
+**What it means for a project.** A generated guard written as a leading group of filters fails open on dotNetRDF, since a row stands where there should be none. A guard puts its pattern before its filter, or tests the engine before it relies on the form.
+
+**Reproduce it.** Run the query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, against a dataset that holds no literal `"nomatch"`, and count the rows. The probes that hold it are in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd`.
+
+### TSD-82. dotNetRDF returns a language-tagged literal with no text for ENCODE_FOR_URI
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (17.4.3, functions on strings) has `ENCODE_FOR_URI` encode every character outside the unreserved set. Source not read.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
+
+**What the store does.** `ENCODE_FOR_URI("a b/c:d")` is `"a%20b%2Fc%3Ad"` on rdflib, Oxigraph and Jena, which is what SPARQL 1.1 (17.4.3, functions on strings) gives, every character outside the unreserved set encoded. dotNetRDF returns a literal whose value is empty and whose language tag is `a%20b/c:d`.
+
+| Store | `ENCODE_FOR_URI("a b/c:d")` |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | `"a%20b%2Fc%3Ad"` |
+| dotNetRDF 3.5.2 (Leviathan) | a literal with an empty value and the language tag `a%20b/c:d` |
+
+**Why.** The encoding is applied and the result is built with the wrong constructor, and it leaves `/` and `:` unencoded. This is a hypothesis from the result alone.
+
+**What it means for a project.** A generated query does not build an IRI or a key with `ENCODE_FOR_URI` on dotNetRDF. The engine's result is not usable, and LATTICE's conformance probes record it as it is.
+
+**Reproduce it.** Evaluate `ENCODE_FOR_URI("a b/c:d")` in a `SELECT` expression on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and read the term each returns, its value and its language tag.
+
+### TSD-83. dotNetRDF evaluates an aggregate inside an expression once for each solution, and COUNT(DISTINCT) over no rows has no row
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (18.6, aggregation) makes a select with an aggregate in an expression one group. Source not read.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena, among them the aggregate-error probes.
+
+**What the store does.** SPARQL 1.1 (18.6 aggregation) makes a select with an aggregate in an expression, such as `SELECT (COUNT(*) + 1 AS ?n)`, one group and so one row.
+
+| Store | Rows for `SELECT (COUNT(*) + 1 AS ?n)` over two default-graph triples |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | one row |
+| dotNetRDF 3.5.2 (Leviathan) | two rows, each of 3 |
+
+dotNetRDF returns the row once for each solution of the pattern, so two default-graph triples give two rows of 3. `COUNT(DISTINCT ?o)` over no rows is 0 on the others, and dotNetRDF returns an unbound result. Forms that detect an error with `IF(COUNT(...))` are unbound in every group, and some aggregate-error cells return no row where Jena returns 0. The aggregate probes record each cell under TSD-83 or TSD-84 in `aggregate_error_expected.py`, in `tools/testing/sparql_probes`.
+
+**Why.** We read the grouping as not applied to an expression that wraps an aggregate, as a hypothesis.
+
+**What it means for a project.** A generated aggregate keeps its aggregate as the whole of the projected expression, and wraps it in a sub-select or in the consumer, never in the same select, where dotNetRDF would otherwise repeat the row.
+
+**Reproduce it.** Load two triples into the default graph, run `SELECT (COUNT(*) + 1 AS ?n) WHERE { ?s ?p ?o }` on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and count the rows. Then run `COUNT(DISTINCT ?o)` over a pattern that matches nothing.
+
+### TSD-84. dotNetRDF skips a row whose value is an error in SUM, MAX, GROUP_CONCAT and COUNT of an expression
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (18.5.1.3, aggregate evaluation) makes the aggregate an error when an expression errors for a row.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena, among them the aggregate-error probes.
+
+**What the store does.** SPARQL 1.1 (18.5.1.3, aggregate evaluation) makes the aggregate an error when an expression errors for a row, which leaves the result unbound. Oxigraph and Jena return an unbound result and rdflib skips the row for some aggregates. dotNetRDF skips the row in every form, so `SUM`, `Max`, `GROUP_CONCAT` and `COUNT(expr)` give the value of the rows that remain, and `Min` is unbound where `Max` skips. The cells are in `aggregate_error_expected.py`, in `tools/testing/sparql_probes`, each marked with this number.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** An aggregate over a value that may be an error is not read as a signal that a row was in error. The decision-read-set and aggregate-error probes of nebularis/lattice record each form on every engine.
+
+**Reproduce it.** Group rows of which one has a value that errors in the aggregate's expression, run each of `SUM`, `MAX`, `MIN`, `GROUP_CONCAT` and `COUNT(expr)` over it on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and compare the value each returns. The cases are in `aggregate_error_cases.py` in `tools/testing/sparql_probes`.
+
+### TSD-85. dotNetRDF does not show a BIND the variable of a VALUES block before it
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (18.2.2, the translation of a group) joins the VALUES block in the order the group gives. Source not read.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena, among them the decision-read-set probes.
+
+**What the store does.** In the query below, the translation of a group (SPARQL 1.1, 18.2.2) joins the VALUES block in the order the group gives, so the BIND sees `?c` and returns 8.
+
+```sparql
+SELECT ?d WHERE { VALUES ?c { 7 } BIND(?c + 1 AS ?d) }
+```
+
+| Store | `?d` |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | 8 |
+| dotNetRDF 3.5.2 (Leviathan) | unbound |
+
+The decision-read-set forms that bind a decision from a VALUES block therefore give 0 or unbound on dotNetRDF in every form, which has nothing to do with how it reads the error in the arithmetic.
+
+**Why.** We read the BIND as scoped to the patterns before it and the VALUES block as joined after, as a hypothesis.
+
+**What it means for a project.** A generated query puts a VALUES block in a sub-select or before the group, never as a sibling that a later BIND reads.
+
+**Reproduce it.** Run the query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and read `?d`.
+
+### TSD-86. dotNetRDF refuses a BIND that follows a triple pattern with no full stop
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since the SPARQL 1.1 grammar (19.8) allows a GraphPatternNotTriples after a TriplesBlock with no `.`.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
+
+**What the store does.** The query below is accepted by rdflib, Oxigraph and Jena, since the grammar's GroupGraphPatternSub allows a GraphPatternNotTriples after a TriplesBlock with no `.` (SPARQL 1.1, 19.8 grammar).
+
+```sparql
+SELECT ?s WHERE { ?s ?p ?o BIND(1 AS ?x) }
+```
+
+| Store | Result |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | accepted |
+| dotNetRDF 3.5.2 (Leviathan) | the parser raises an error. It accepts `?o . BIND(...)` |
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** Generated SPARQL writes a full stop before a BIND, which the other engines accept as well. LATTICE's driver of the dotNetRDF kit does so in `quads()`.
+
+**Reproduce it.** Parse the query above with dotNetRDF 3.5.2, then parse it again with a full stop after `?o`.
+
+### TSD-87. dotNetRDF divides two integers to an integer when the division is exact
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (17.3, operator mapping) gives the quotient of two `xsd:integer` as `xsd:decimal`.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
+
+**What the store does.** SPARQL 1.1 (17.3 operator mapping) gives the quotient of two `xsd:integer` as `xsd:decimal`, so `6 / 3` is `2` with the decimal type.
+
+| Store | `6 / 3` |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | `2`, an `xsd:decimal` |
+| dotNetRDF 3.5.2 (Leviathan) | an `xsd:integer` when the division is exact, a decimal otherwise |
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A projection's derived value of a division is the same number and a different term on dotNetRDF, as TSD-77 shows for a decimal sum, so a comparison is made as values and a digest is taken of a canonical form the project writes.
+
+**Reproduce it.** Evaluate `6 / 3` in a `SELECT` expression on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and read the datatype of the result.
 
 ## 7. Corrections, and what they taught us
 
