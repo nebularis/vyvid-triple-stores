@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-87. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -231,13 +231,17 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-78](#tsd-78-a-float-or-double-divided-by-zero-is-unbound-on-rdflib-and-infinity-on-oxigraph) | a float or double, and a decimal, divided by zero | `INF` for a float or double, an error for a decimal | ✘ unbound for both | ✔ `INF`, and unbound for a decimal (0.5.13) | Observed, Documented |
 | [TSD-79](#tsd-79-rdflib-evaluates-a-sub-select-with-the-outer-querys-bindings-where-sparql-evaluates-it-on-its-own) | a grouped sub-select that reuses an outer variable it does not project | evaluated on its own, the variable local to it | ✘ the outer bindings fed in | ✔ (0.5.13) | Observed, Documented |
 | [TSD-80](#tsd-80-a-later-operation-of-one-update-request-sees-what-an-earlier-one-wrote-so-a-receipt-written-first-can-gate-the-rest-on-rdflib-oxigraph-and-jena-in-memory) | a request whose first operation inserts a marker under a guard over several rows, and whose later operations each require the marker | the operations of a request take effect in the order written | ✔ every later operation applies where the guard held and none where it did not (7.6.0) | ✔ the same (0.5.13). Jena ARQ 5.1.0 in memory, and Fuseki over TDB2 by HTTP at 5.1.0 and 6.2.0: ✔ the same. Oxigraph on disk by one client: ✔ the same | Observed |
-| [TSD-81](#tsd-81-dotnetrdf-returns-the-one-empty-solution-for-a-group-of-only-a-filter-joined-with-a-pattern-that-matches-nothing) | a group of only a filter, `{ FILTER(true) }`, joined with a pattern that matches nothing | no solution, since the identity joined with no solution is empty (`Join(Z, {})`) | ✔ no rows | ✔ no rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row with no bindings** | Observed, Documented |
-| [TSD-82](#tsd-82-dotnetrdf-returns-a-language-tagged-literal-with-no-text-for-encode_for_uri) | `ENCODE_FOR_URI("a b/c:d")` | `"a%20b%2Fc%3Ad"`, every character outside the unreserved set encoded | ✔ | ✔ (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a literal with an empty value and the language tag `a%20b/c:d`** | Observed, Documented |
+| [TSD-81](#tsd-81-dotnetrdf-returns-the-one-empty-solution-when-a-filter-that-names-no-variable-is-in-or-beside-a-pattern-that-matches-nothing) | a filter that names no variable, such as `FILTER(true)`, `FILTER EXISTS { … }` or `FILTER NOT EXISTS { … }`, in a group joined with a pattern that matches nothing, or after a ground match and a ground failure in a block | no solution, since the identity joined with no solution is empty (`Join(Z, {})`) | ✔ no rows | ✔ no rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row with no bindings** | Observed, Documented |
+| [TSD-82](#tsd-82-dotnetrdf-returns-a-language-tagged-literal-with-no-text-for-encode_for_uri) | `ENCODE_FOR_URI("a b/c:d")` | `"a%20b%2Fc%3Ad"`, every character outside the unreserved set encoded | ✔ | ✔ (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a literal with an empty value and the language tag `a%20b/c:d`** | Observed, Documented, Source |
 | [TSD-83](#tsd-83-dotnetrdf-evaluates-an-aggregate-inside-an-expression-once-for-each-solution-and-countdistinct-over-no-rows-has-no-row) | `SELECT (COUNT(*) + 1 AS ?n)` over two default-graph triples, and `COUNT(DISTINCT ?o)` over no rows | one group, so one row. `COUNT(DISTINCT)` over no rows is 0 | ✔ one row | ✔ one row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ two rows of 3, and `COUNT(DISTINCT)` over no rows unbound** | Observed, Documented |
 | [TSD-84](#tsd-84-dotnetrdf-skips-a-row-whose-value-is-an-error-in-sum-max-group_concat-and-count-of-an-expression) | `SUM`, `MAX`, `GROUP_CONCAT` and `COUNT(expr)` over an expression that errors on one row of the group | an error for the aggregate, so the result is unbound (18.5.1.3) | skips the row for some aggregates | unbound (0.5.13). Jena 5.1.0 unbound. **dotNetRDF 3.5.2: skips the row in every form, and `Min` is unbound where `Max` skips** | Observed, Documented |
 | [TSD-85](#tsd-85-dotnetrdf-does-not-show-a-bind-the-variable-of-a-values-block-before-it) | `VALUES ?c { 7 } BIND(?c + 1 AS ?d)` | the BIND sees `?c` from the VALUES block before it, so `?d` is 8 | ✔ 8 | ✔ 8 (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ `?d` unbound** | Observed, Documented |
 | [TSD-86](#tsd-86-dotnetrdf-refuses-a-bind-that-follows-a-triple-pattern-with-no-full-stop) | a `BIND` after a triple pattern with no full stop, `?s ?p ?o BIND(1 AS ?x)` | accepted (the grammar, 19.8) | ✔ accepted | ✔ accepted (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a parse error, and `?o . BIND(...)` accepted** | Observed, Documented |
 | [TSD-87](#tsd-87-dotnetrdf-divides-two-integers-to-an-integer-when-the-division-is-exact) | `6 / 3`, a division of two integers that is exact | `2`, an `xsd:decimal` (17.3) | ✔ a decimal | ✔ a decimal (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ an `xsd:integer` when exact, a decimal otherwise** | Observed, Documented |
+| [TSD-88](#tsd-88-dotnetrdf-never-passes-the-filter-of-an-optional-that-names-a-variable-bound-by-a-bind-over-an-unbound-variable) | `BIND(COALESCE(?u, 1) AS ?l)` with `?u` unbound, then `OPTIONAL { … FILTER(?l = 1) }` | the filter sees `?l`, which is 1, so it passes and `?o` is bound | ✔ `?o` bound | ✔ `?o` bound (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ `?o` unbound** | Observed, Documented |
+| [TSD-89](#tsd-89-dotnetrdf-refuses-a-bind-over-an-unbound-variable-when-a-later-pattern-uses-the-variable-the-bind-introduces) | `BIND(COALESCE(?x, "2") AS ?g)` followed by a pattern that uses `?g` | accepted, one row | ✔ one row | ✔ one row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ an error, that it cannot create an `Extend`, or that the variable has been used before** | Observed, Documented |
+| [TSD-90](#tsd-90-dotnetrdf-matches-a-node-after-an-earlier-step-of-a-sequence-path-of-three-steps-or-more-that-ends-in-an-optional-step-when-the-object-is-bound) | `<urn:n6> <urn:a>/<urn:b>/<urn:c>? ?o` with `?o` bound to `<urn:n7>` by `VALUES` or `FILTER` | no row, since `n7` is one step in | ✔ no row | ✔ no row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a row for `n7` and for `n6`, and `FILTER NOT EXISTS` over the path returns nothing** | Observed, Documented |
+| [TSD-91](#tsd-91-dotnetrdf-adds-no-solution-for-an-empty-group-that-is-a-branch-of-a-union-when-the-other-branch-has-solutions) | `{ ?x <urn:q> ?z } UNION { }` joined with a pattern, and `{ } UNION { }` counted | the empty group has one solution, so two rows and a count of 2 | ✔ two rows | ✔ two rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row, and a count of 0** | Observed, Documented |
 
 ## 6. The findings
 
@@ -2225,13 +2229,13 @@ Thirty listed rows among a thousand gave the same answers on each engine. Among 
 
 **Reproduce it.** Load two rows, `<urn:a> <urn:seq> 1` and `<urn:b> <urn:seq> 4`, into graph `<urn:m>`, send the request above, and read graphs `<urn:r>` and `<urn:m>`. Then change `<urn:b>` to 5 before sending and read them again.
 
-### TSD-81. dotNetRDF returns the one empty solution for a group of only a filter joined with a pattern that matches nothing
+### TSD-81. dotNetRDF returns the one empty solution when a filter that names no variable is in or beside a pattern that matches nothing
 
-**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (18.5, the algebra) gives `Join(Z, {})` as empty. Source not read.
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-04, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (the algebra for group graph patterns) gives `Join(Z, {})` as empty. Source not read. **Widened 2026-12-04.** The first text named `FILTER(true)` alone. It now says which filters fire, that the form beside a pattern that matches nothing and the form after a ground failure in a block are one finding, and that the row is returned where a `BIND` follows the block.
 
-**Context.** dotNetRDF was added as a fourth engine to LATTICE's SPARQL conformance probes. The probes run each case on rdflib, Oxigraph, Jena and dotNetRDF, and each cell where dotNetRDF differs is recorded as a finding.
+**Context.** dotNetRDF was added as a fourth engine to a project's SPARQL conformance probes. The probes run each case on rdflib, Oxigraph, Jena and dotNetRDF, and each cell where dotNetRDF differs is recorded as a finding. A persistence suite that generates guards meets this one.
 
-**What the store does.** A group `{ FILTER(true) }` is the identity solution, and joined with a pattern that matches nothing it has no solution (SPARQL 1.1, 18.5 algebra, `Join(Z, {})` is empty).
+**What the store does.** A group `{ FILTER(true) }` is the identity solution, and joined with a pattern that matches nothing it has no solution (SPARQL 1.1, the algebra for group graph patterns, `Join(Z, {})` is empty).
 
 ```sparql
 SELECT * WHERE { { FILTER(true) } ?s ?p "nomatch" }
@@ -2243,17 +2247,23 @@ SELECT * WHERE { { FILTER(true) } ?s ?p "nomatch" }
 | rdflib, Oxigraph and Jena | none, with the pattern in a `GRAPH` block as well |
 | dotNetRDF 3.5.2 (Leviathan) | one row with no bindings |
 
-dotNetRDF does the same for `GRAPH <g> { <s> <q> "3" . <s> <p> "nomatch" FILTER(true) }`, where a filter follows a ground match and hides a later pattern that fails. Without the filter, or with the failing pattern first, it agrees with the others.
+dotNetRDF does the same when the filter is inside the block after the failing pattern, as in the query below, where a ground match and then a ground failure make the block empty, so the query has no row.
 
-**Why.** Our reading is that the filter's group is evaluated as a solution that survives the join, and we have not read the engine's source to confirm it.
+```sparql
+SELECT ?x WHERE { GRAPH <urn:g> { <urn:s> <urn:q> "3" . <urn:s> <urn:p> "nomatch" FILTER(true) } BIND(1 AS ?x) }
+```
 
-**What it means for a project.** A generated guard written as a leading group of filters fails open on dotNetRDF, since a row stands where there should be none. A guard puts its pattern before its filter, or tests the engine before it relies on the form.
+The filter that fires is one that names no variable: `FILTER(true)`, `FILTER EXISTS { <urn:s> <urn:q> "3" }` and `FILTER NOT EXISTS { <urn:s> <urn:z> "t" }`, and dotNetRDF returns one row for each. It agrees with the others for `FILTER(false)`, for a `NOT EXISTS` that names a variable, and for no filter at all, and with the failing pattern first. The row is returned where a `BIND` follows the block, and a persistence suite meets it in generated guards of that shape.
 
-**Reproduce it.** Run the query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, against a dataset that holds no literal `"nomatch"`, and count the rows. The probes that hold it are in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd`.
+**Why.** Our reading is that a filter with no variable is evaluated as a solution of its own that survives the join, and we have not read the engine's source to confirm it.
+
+**What it means for a project.** A generated guard written with a filter that names no variable fails open on dotNetRDF, since a row stands where there should be none. A guard puts its pattern before its filter, makes the filter name a variable the pattern binds, or tests the engine before it relies on the form.
+
+**Reproduce it.** Run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and count the rows. The first needs a dataset that holds no literal `"nomatch"`, and the second one whose graph `<urn:g>` holds `<urn:s> <urn:q> "3"`. The probes that hold it are in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9`.
 
 ### TSD-82. dotNetRDF returns a language-tagged literal with no text for ENCODE_FOR_URI
 
-**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (17.4.3, functions on strings) has `ENCODE_FOR_URI` encode every character outside the unreserved set. Source not read.
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-03, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `d415a0dd` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (17.4.3, functions on strings) has `ENCODE_FOR_URI` encode every character outside the unreserved set. Source, read at dotNetRDF's tag `v3.5.2` on 2026-12-04, which gives the cause in **Why**. The entry first held the cause as a hypothesis from the result alone.
 
 **Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
 
@@ -2264,9 +2274,9 @@ dotNetRDF does the same for `GRAPH <g> { <s> <q> "3" . <s> <p> "nomatch" FILTER(
 | specification, rdflib, Oxigraph and Jena | `"a%20b%2Fc%3Ad"` |
 | dotNetRDF 3.5.2 (Leviathan) | a literal with an empty value and the language tag `a%20b/c:d` |
 
-**Why.** The encoding is applied and the result is built with the wrong constructor, and it leaves `/` and `:` unencoded. This is a hypothesis from the result alone.
+**Why.** The cause is read from the engine's source at its tag `v3.5.2`, where `ProcessEncodeForUriFunction` in `BaseExpressionProcessor.cs` builds the node with no value and the encoded text as its language tag, and encodes with a method that keeps reserved characters. The line is unchanged on its main branch at commit `2dba3ad` of 2026-11-15.
 
-**What it means for a project.** A generated query does not build an IRI or a key with `ENCODE_FOR_URI` on dotNetRDF. The engine's result is not usable, and LATTICE's conformance probes record it as it is.
+**What it means for a project.** A generated query does not build an IRI or a key with `ENCODE_FOR_URI` on dotNetRDF. The engine's result is not usable, and a project's conformance probes record it as it is.
 
 **Reproduce it.** Evaluate `ENCODE_FOR_URI("a b/c:d")` in a `SELECT` expression on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and read the term each returns, its value and its language tag.
 
@@ -2372,6 +2382,114 @@ SELECT ?s WHERE { ?s ?p ?o BIND(1 AS ?x) }
 
 **Reproduce it.** Evaluate `6 / 3` in a `SELECT` expression on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and read the datatype of the result.
 
+### TSD-88. dotNetRDF never passes the filter of an OPTIONAL that names a variable bound by a BIND over an unbound variable
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-04, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (the algebra's `LeftJoin`) makes the filter of an `OPTIONAL` a condition of the left join, which sees the variables of the left side. Source not read.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
+
+**What the store does.** The filter of an `OPTIONAL` is a condition of the left join and sees the variables of the left side (SPARQL 1.1, the algebra's `LeftJoin`). In the query below `?u` is bound nowhere, so `?l` is 1, the filter passes and `?o` is `"4"`.
+
+```sparql
+SELECT ?l ?o WHERE { ?s <urn:p> ?v . BIND(COALESCE(?u, 1) AS ?l) OPTIONAL { ?s <urn:q> ?o FILTER(?l = 1) } }
+```
+
+| Store | `?o` |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | `"4"` |
+| dotNetRDF 3.5.2 (Leviathan) | unbound, as if the filter had failed |
+
+dotNetRDF agrees with the others when the `BIND` is a constant, `BIND(1 AS ?l)`, or an expression of a variable that is bound, `BIND(STRLEN(?v) AS ?l)`.
+
+**Why.** Our reading is that the variable of an expression over something unbound is not seen by the filter inside the optional part, and we have not read the engine's source to confirm it.
+
+**What it means for a project.** A generated optional part with a filter does not name a variable that a `BIND` over a possibly unbound variable introduces, on dotNetRDF. It moves the condition into the pattern, or binds the variable to a constant where it can. A test suite that runs generated queries on dotNetRDF can list the tests this fails under this number.
+
+**Reproduce it.** Run the query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, over a dataset in which one subject has a `<urn:p>` value and `<urn:q> "4"`, and read `?o`. Then replace the `BIND` by `BIND(1 AS ?l)` and by `BIND(STRLEN(?v) AS ?l)`.
+
+### TSD-89. dotNetRDF refuses a BIND over an unbound variable when a later pattern uses the variable the BIND introduces
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-04, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9` on branch `claude/dotnet-engine-kit`. Documented, since the SPARQL 1.1 grammar of a group graph pattern lets a pattern follow a `BIND`, with the rule that the variable a `BIND` introduces must not be used earlier in the group. Source not read.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
+
+**What the store does.** A `BIND` ends the pattern before it, and a pattern after it may use the variable it introduced, which the grammar allows (SPARQL 1.1, the grammar of a group graph pattern, and the rule that the variable of a `BIND` must not be used earlier in the group).
+
+```sparql
+SELECT ?g ?s WHERE { BIND(COALESCE(?x, "2") AS ?g) ?s <urn:p> ?g }
+```
+
+| Store | Result |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | one row |
+| dotNetRDF 3.5.2 (Leviathan) | an error that says it cannot create an `Extend` |
+
+dotNetRDF does the same for `SELECT DISTINCT ?g ?s WHERE { BIND(COALESCE(?x, <urn:g>) AS ?g) GRAPH ?g { ?s <urn:p> ?o } }`. A second form, `SELECT ?g ?s WHERE { ?s <urn:p> ?x . BIND(STR(?x) AS ?g) ?s <urn:p> ?g }`, where `?x` is bound before the `BIND`, is refused with another message, that the variable has previously been used in the query. It accepts a `BIND` of a constant, and `<urn:s> <urn:p> ?x . BIND(STR(?x) AS ?g) ?s <urn:p> ?g` with a constant subject.
+
+**Why.** Our reading is that the translation of the group splits it at the `BIND` and checks the variable against the pattern after the split, as a hypothesis.
+
+**What it means for a project.** A generated query does not put a pattern that uses a bound variable after the `BIND` that introduces it, on dotNetRDF. It binds the variable in a sub-select, or with `VALUES`, and joins the pattern to that. A test suite that runs generated queries on dotNetRDF can list the tests that raise it under this number.
+
+**Reproduce it.** Run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and read the rows or the error.
+
+### TSD-90. dotNetRDF matches a node after an earlier step of a sequence path of three steps or more that ends in an optional step, when the object is bound
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-04, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (the evaluation of property paths) gives a sequence path with an optional last step the nodes reached by the steps in order. Source not read.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
+
+**What the store does.** A sequence path `<urn:a>/<urn:b>/<urn:c>?` from `<urn:n6>` over the chain `n6 a n7`, `n7 b n8`, `n8 c n9` reaches `n8`, where the optional step takes zero steps, and `n9`, where it takes one, and never `n7`, which is one step in (SPARQL 1.1, the evaluation of property paths). All four engines return `n8` and `n9` for the first query below.
+
+```sparql
+SELECT ?o WHERE { <urn:n6> <urn:a>/<urn:b>/<urn:c>? ?o }
+```
+
+Where the object is bound, by `VALUES ?o { <urn:n7> }` before the path or by `FILTER(?o = <urn:n7>)` after it, the engines differ.
+
+| Store | Rows with `?o` bound to `<urn:n7>` |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | none, and none for `n6` |
+| dotNetRDF 3.5.2 (Leviathan) | a row for `n7` and for `n6`, with the `*` form of the path too |
+
+The form a generated guard takes, below, returns no row on dotNetRDF, since every node counts as reachable, and returns `n1`, `n6` and `n7` on the others, which is what `MINUS` gives on dotNetRDF too.
+
+```sparql
+SELECT DISTINCT ?s WHERE { ?s ?p ?o FILTER NOT EXISTS { <urn:n6> <urn:a>/<urn:b>/<urn:c>? ?s } }
+```
+
+The two-step path `<urn:a>/<urn:b>?`, the free object and the path in a sub-select agree on all four.
+
+**Why.** Our reading is that with a bound object the engine evaluates the steps from the object backwards and stops early on the optional step, which we hold as a hypothesis.
+
+**What it means for a project.** A generated guard over a path of three steps or more that ends in an optional or repeated step uses `MINUS`, or a sub-select that leaves the object free and filters outside it, on dotNetRDF, and never `FILTER NOT EXISTS` or `VALUES` over the path. A test suite that runs generated queries on dotNetRDF can list the tests this fails under this number.
+
+**Reproduce it.** Load the chain `n6 a n7`, `n7 b n8`, `n8 c n9` and run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena. For the second, bind `?o` once by `VALUES` and once by `FILTER`. The guard needs further nodes `n1` and others in the dataset to show the difference.
+
+### TSD-91. dotNetRDF adds no solution for an empty group that is a branch of a UNION when the other branch has solutions
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-04, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (the algebra of group graph patterns and union) gives the empty group one solution. Source not read.
+
+**Context.** Found by the probes of TSD-81, which run dotNetRDF beside rdflib, Oxigraph and Jena.
+
+**What the store does.** The empty group `{ }` has one solution, the identity of a join, and a union has the solutions of both branches, so `{ A } UNION { }` has the solutions of `A` and one empty one (SPARQL 1.1, the algebra of group graph patterns and union).
+
+```sparql
+SELECT ?s ?x WHERE { ?s <urn:p> "2" { ?x <urn:q> ?z } UNION { } }
+```
+
+| Store | Rows |
+|---|---|
+| specification, rdflib, Oxigraph and Jena | two, one with `?x` bound and one with it unbound |
+| dotNetRDF 3.5.2 (Leviathan) | the first only |
+
+`SELECT (COUNT(*) AS ?n) WHERE { { } UNION { } }` is 2 on the others and 0 on dotNetRDF. A branch that holds a `BIND`, `{ BIND(1 AS ?w) }`, counts as a solution on all four, so the departure is the branch with no pattern at all. rdflib drops a row that is wholly unbound (TSD-10), so each probe projects a bound variable.
+
+**Why.** Our reading is that the empty group is turned into a pattern that matches nothing in a union, as a hypothesis.
+
+**What it means for a project.** A generated union does not rely on an empty branch for the case where nothing matched, on dotNetRDF. It states that case as a branch with a `BIND` or a `VALUES` row. A test suite that runs generated queries on dotNetRDF can list the tests this fails under this number.
+
+**Reproduce it.** Run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, over a dataset in which one subject has `<urn:p> "2"`, and count the rows.
+
 ## 7. Corrections, and what they taught us
 
 ### 7.1 rdflib and the order of an update (TSD-01)
@@ -2416,6 +2534,12 @@ What we take from it. A divergence found in a large generated query is not expla
 TSD-04 recorded that both stores pass an outer binding of `?g` into a `GRAPH ?g` inside an `OPTIONAL`, and a probe was written to fail if either started to scan. It failed after the Oxigraph version floor moved to 0.5.13 for TSD-40, which is the purpose the probe was written for. The same ratio on 0.5.11, 0.5.12 and 0.5.13 in separate environments showed the engine version alone moved the ratio from about 1 to about 85. The first reading of what that meant for the generator was that 0.5.13 had made the generated replace slower. That was wrong. Measuring the generated replace itself found it linear in the dataset on all three versions, and the cause was in the probe's form, which bound `?g` to a constant IRI where the generator computes it from `$root`. Oxigraph passes the constant in and never the computed name, so TSD-04 had never been true of a generated query on Oxigraph.
 
 What we take from it. A probe stands in for a generated query only if it has the generated query's form, and the form of an expression matters to an optimizer as much as the pattern around it. A cost finding names the patch version it was measured on, and the floor of a dependency is a reason to re-run the cost findings that rest on it. Measure the operation the finding is about before saying what a change means for it.
+
+### 7.8 TSD-81 named one filter, and the fault is wider
+
+TSD-81 first said that dotNetRDF returns one empty solution for `FILTER(true)` beside a pattern that matches nothing. A later probe of generated guards found the same row where the filter is inside a block after a ground match and a ground failure, and for `FILTER EXISTS` and `FILTER NOT EXISTS` that name no variable. The first title was true of what it named and too narrow for the fault, so a project that avoided `FILTER(true)` alone would still meet it. The entry now says which filters fire and which forms agree (`FILTER(false)`, a `NOT EXISTS` that names a variable, no filter, and the failing pattern first), and its heading and link changed with it.
+
+What we take from it. When a probe finds a departure, vary the thing it names before the entry is written, since a departure found for one filter is a claim about a class. A title that names one form of a class invites a reader to avoid that form and no other.
 
 ## 8. Open questions
 
