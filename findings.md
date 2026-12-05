@@ -250,7 +250,7 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-90](#tsd-90-dotnetrdf-matches-a-node-after-an-earlier-step-of-a-sequence-path-of-three-steps-or-more-that-ends-in-an-optional-step-when-the-object-is-bound) | `<urn:n6> <urn:a>/<urn:b>/<urn:c>? ?o` with `?o` bound to `<urn:n7>` by `VALUES` or `FILTER` | no row, since `n7` is one step in | ✔ no row | ✔ no row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a row for `n7` and for `n6`, and `FILTER NOT EXISTS` over the path returns nothing** | Observed, Documented |
 | [TSD-91](#tsd-91-dotnetrdf-adds-no-solution-for-an-empty-group-that-is-a-branch-of-a-union-when-the-other-branch-has-solutions) | `{ ?x <urn:q> ?z } UNION { }` joined with a pattern, and `{ } UNION { }` counted | the empty group has one solution, so two rows and a count of 2 | ✔ two rows | ✔ two rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row, and a count of 0** | Observed, Documented |
 | [TSD-92](#tsd-92-a-group-of-constant-tests-in-the-where-of-an-update-adds-no-measurable-time-on-oxigraph-and-jena) | a group of constant tests, with and without a constant `BIND`, at the top of an update's `WHERE` | not specified | not tested | within 2 per cent of no group, either way (0.5.13). Jena 5.1.0 the same | Observed |
-| [TSD-93](#tsd-93-on-oxigraph-a-filter-not-exists-at-the-top-of-a-group-that-also-holds-a-large-union-adds-3-to-5-per-cent-to-an-update-and-none-in-a-group-of-its-own) | a `FILTER NOT EXISTS` at the top of a group beside a large `UNION`, against the same filter in a `GRAPH` block or a group of its own | the same result (scope) | not tested | 3 to 5 per cent slower at the top (0.5.13). Jena not tested | Observed |
+| [TSD-93](#tsd-93-on-oxigraph-a-filter-not-exists-at-the-top-of-a-group-that-also-holds-a-large-union-adds-3-to-5-per-cent-to-an-update-and-none-in-a-group-of-its-own) | a `FILTER NOT EXISTS` at the top of a group beside a large `UNION`, against the same filter in a `GRAPH` block or a group of its own | the same result (scope) | not tested | 3 to 5 per cent slower at the top (0.5.13). Jena 5.1.0: no cost at the top, and 7 to 9 per cent faster in a group of its own | Observed |
 
 ## 6. The findings
 
@@ -2268,7 +2268,15 @@ The filter that fires is one that names no variable: `FILTER(true)`, `FILTER EXI
 
 **What it means for a project.** A generated guard written with a filter that names no variable fails open on dotNetRDF, since a row stands where there should be none. A guard puts its pattern before its filter, makes the filter name a variable the pattern binds, or tests the engine before it relies on the form.
 
-**Reproduce it.** Run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and count the rows. The first needs a dataset that holds no literal `"nomatch"`, and the second one whose graph `<urn:g>` holds `<urn:s> <urn:q> "3"`. The probes that hold it are in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9`.
+**What a guard needs on dotNetRDF, as rules. Added 2026-12-05.** A guard here is a ground pattern that must match, a row at an expected sequence, with `FILTER NOT EXISTS` tests over ground patterns beside it, and before them a group that tests the parameters with a `FILTER` alone. The probes write one triple under each arrangement, for a case that should write and five that should not (a stale sequence, a deleted row, both, no row, and a claim already made), with nothing, a `BIND`, a pattern, an `OPTIONAL` or a `UNION` after the guard, 432 cells an engine. rdflib, Oxigraph and Jena write for the right case alone in every cell. dotNetRDF does the same when three rules hold.
+
+1. **A group that holds a filter alone also binds a variable**, as in `{ BIND(1 AS ?anchor) FILTER(...) }`. Without the `BIND` dotNetRDF writes for failing cases wherever what follows the guard does not start with a `BIND`.
+2. **A `FILTER NOT EXISTS` over a ground pattern never stands inside the `GRAPH` block whose patterns it guards.** Inside the block dotNetRDF writes for a stale sequence whatever else holds. It stands after the block, at the top of the `WHERE` or with the block in a group of their own, and dotNetRDF reads both alike.
+3. **A group that holds the block and its tests needs no `BIND` of its own**, since it holds a pattern. A variable it binds is seen after it.
+
+Rule 1 matters more with the group of rule 2. Where the parameter group has no `BIND`, the tests at the top of the `WHERE` let a stale sequence and a missing row through, and the tests in a group of their own let every failing case through. Why a project would choose the group is TSD-93.
+
+**Reproduce it.** Run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and count the rows. The first needs a dataset that holds no literal `"nomatch"`, and the second one whose graph `<urn:g>` holds `<urn:s> <urn:q> "3"`. The probes that hold it are in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9`. The probe of the rules is `MSC5-30` in the same package on branch `spi/multi-store-architecture`.
 
 ### TSD-82. dotNetRDF returns a language-tagged literal with no text for ENCODE_FOR_URI
 
@@ -2530,7 +2538,7 @@ Each text with a group is within 2 per cent of the text with none on the whole-s
 
 ### TSD-93. On Oxigraph a `FILTER NOT EXISTS` at the top of a group that also holds a large `UNION` adds 3 to 5 per cent to an update, and none in a group of its own
 
-**Evidence:** Observed on Oxigraph 0.5.13 through `pyoxigraph`, Python 3.14.7 on an arm64 macOS machine with 8 logical cores, 2026-12-05, on the rows replaces that nebularis/lattice generates at `e6ca24b4` and at its parent, whose texts differ by the place of one filter. Not specified, since the scope of a filter is its group (SPARQL 1.1, 5.2.2) and the cost is the evaluator's. Source not read. Jena, rdflib and dotNetRDF not timed.
+**Evidence:** Observed on Oxigraph 0.5.13 through `pyoxigraph`, Python 3.14.7 on an arm64 macOS machine with 8 logical cores, 2026-12-05, on the rows replaces that nebularis/lattice generates at `e6ca24b4` and at its parent, whose texts differ by the place of one filter. Not specified, since the scope of a filter is its group (SPARQL 1.1, 5.2.2) and the cost is the evaluator's. Source not read. Jena 5.1.0 timed in the note of 2026-12-05 below. rdflib and dotNetRDF not timed.
 
 **Context.** TSD-81 moves a `FILTER NOT EXISTS` out of a `GRAPH` block to the top of the `WHERE`, which changes no result on any store. The same `WHERE` holds a union whose branches carry a payload as `VALUES` rows, about three solutions for each triple of the graph replaced.
 
@@ -2550,6 +2558,8 @@ Each text with a group is within 2 per cent of the text with none on the whole-s
 | owned through a property | 10,000 | 269.35 | 276.27 | +3.3% | -1.2% |
 
 The text after was slower in at least 38 of 40, 26 of 30 and 11 of 12 rounds, and the 95 per cent interval of each difference excludes zero. With the moved filter taken out, the text after took the time of the text before, within 0.4 per cent at 300 and 3,000 triples, over 25 and 20 rounds. With both filters and the pattern that binds their variables in a group of their own before the union, it took 2.7 to 3.5 per cent less than the text before at those sizes, faster in 44 of 45 rounds for each aggregate.
+
+**Added 2026-12-05, the group as a generator writes it.** nebularis/lattice then generated the group, and the same runs gave the generated text 1.8 to 3.2 per cent less than the text before on Oxigraph at 100 to 10,000 triples, against 3.6 to 4.7 per cent more for the filter at the top. On Jena 5.1.0 in memory, one replace a run over 10 to 15 rounds at 300 to 3,000 triples, the filter at the top cost nothing, within 0.8 per cent either way, and the group took 7.3 to 9.0 per cent less than the text before. The four engines read the group alike (TSD-81, its rules).
 
 **Why.** The cost grows with the union's solutions and goes when the filter leaves the union's group, so our reading is that Oxigraph tests a filter at the top of a group against each solution of the group and does not move it ahead of a union, as a hypothesis. TSD-27 measured the same order of difference for a plain filter in a query.
 
