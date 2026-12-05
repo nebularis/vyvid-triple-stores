@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-103, with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-122 (TSD-122 by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -247,7 +247,7 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-87](#tsd-87-dotnetrdf-divides-two-integers-to-an-integer-when-the-division-is-exact) | `6 / 3`, a division of two integers that is exact | `2`, an `xsd:decimal` (17.3) | ✔ a decimal | ✔ a decimal (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ an `xsd:integer` when exact, a decimal otherwise** | Observed, Documented |
 | [TSD-88](#tsd-88-dotnetrdf-never-passes-the-filter-of-an-optional-that-names-a-variable-bound-by-a-bind-over-an-unbound-variable) | `BIND(COALESCE(?u, 1) AS ?l)` with `?u` unbound, then `OPTIONAL { … FILTER(?l = 1) }` | the filter sees `?l`, which is 1, so it passes and `?o` is bound | ✔ `?o` bound | ✔ `?o` bound (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ `?o` unbound** | Observed, Documented |
 | [TSD-89](#tsd-89-dotnetrdf-refuses-a-bind-over-an-unbound-variable-when-a-later-pattern-uses-the-variable-the-bind-introduces) | `BIND(COALESCE(?x, "2") AS ?g)` followed by a pattern that uses `?g` | accepted, one row | ✔ one row | ✔ one row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ an error, that it cannot create an `Extend`, or that the variable has been used before** | Observed, Documented |
-| [TSD-90](#tsd-90-dotnetrdf-matches-a-node-after-an-earlier-step-of-a-sequence-path-of-three-steps-or-more-that-ends-in-an-optional-step-when-the-object-is-bound) | `<urn:n6> <urn:a>/<urn:b>/<urn:c>? ?o` with `?o` bound to `<urn:n7>` by `VALUES` or `FILTER` | no row, since `n7` is one step in | ✔ no row | ✔ no row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a row for `n7` and for `n6`, and `FILTER NOT EXISTS` over the path returns nothing** | Observed, Documented |
+| [TSD-90](#tsd-90-dotnetrdf-matches-a-node-after-an-earlier-step-of-a-sequence-path-of-three-steps-or-more-that-ends-in-an-optional-step-when-the-object-is-bound) | `<urn:n6> <urn:a>/<urn:b>/<urn:c>? ?o` with `?o` bound to `<urn:n7>` by `VALUES` or `FILTER` | no row, since `n7` is one step in | ✔ no row | ✔ no row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a row for `n7` and for `n6`, and `FILTER NOT EXISTS` over the path returns nothing. The rows also repeat (addendum)** | Observed, Documented |
 | [TSD-91](#tsd-91-dotnetrdf-adds-no-solution-for-an-empty-group-that-is-a-branch-of-a-union-when-the-other-branch-has-solutions) | `{ ?x <urn:q> ?z } UNION { }` joined with a pattern, and `{ } UNION { }` counted | the empty group has one solution, so two rows and a count of 2 | ✔ two rows | ✔ two rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row, and a count of 0** | Observed, Documented |
 | [TSD-92](#tsd-92-a-group-of-constant-tests-in-the-where-of-an-update-adds-no-measurable-time-on-oxigraph-and-jena) | a group of constant tests, with and without a constant `BIND`, at the top of an update's `WHERE` | not specified | not tested | within 2 per cent of no group, either way (0.5.13). Jena 5.1.0 the same | Observed |
 | [TSD-93](#tsd-93-on-oxigraph-a-filter-not-exists-at-the-top-of-a-group-that-also-holds-a-large-union-adds-3-to-5-per-cent-to-an-update-and-none-in-a-group-of-its-own) | a `FILTER NOT EXISTS` at the top of a group beside a large `UNION`, against the same filter in a `GRAPH` block or a group of its own | the same result (scope) | not tested | 3 to 5 per cent slower at the top (0.5.13). Jena 5.1.0: no cost at the top, and 7 to 9 per cent faster in a group of its own | Observed |
@@ -261,6 +261,25 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-101](#tsd-101-dotnetrdf-evaluates-a-call-of-an-unclaimed-function-to-unbound-with-no-error-a-setting-that-refuses-it-does-not-reach-every-place-and-a-custom-function-must-report-its-variables) | a call of an IRI no factory claims, the parser setting that refuses it, and the `Variables` a custom function reports | not specified, the engine's own settings and extension interface | unbound, no error, as dotNetRDF | an error, the custom function is not supported (0.5.13). **dotNetRDF 3.5.2: unbound with no error by default. `AllowUnknownFunctions = false` refuses it in a query's groups and not in an update, a sub-query or a bracketed `EXISTS`. A custom function that reports no variables is placed wrongly, and 158 of the spike's 262 cases pass against 261** | Observed, Source |
 | [TSD-102](#tsd-102-dotnetrdf-cannot-have-a-built-in-function-replaced-by-a-registered-factory-and-reaches-a-per-parser-factory-in-a-query-but-not-in-an-update-or-a-bracketed-exists) | replacing a built-in by a registered expression factory, a per-parser factory, `CALL`, and a bracketed `EXISTS` inside a bracketed `EXISTS` | not specified, an extension point of dotNetRDF. The nested `EXISTS` is valid | not applicable. The nested `EXISTS` parses | not applicable. The nested `EXISTS` parses (0.5.13). **dotNetRDF 3.5.2: the built-in factories are asked first and the keyword asks none, so a built-in is not replaced. A per-parser factory reaches a query's groups and not an update or a bracketed `EXISTS`. The nested bracketed `EXISTS` is refused at parse** | Observed, Source |
 | [TSD-103](#tsd-103-dotnetrdf-formats-some-queries-so-that-they-do-not-read-back-the-same-and-its-tokeniser-gives-the-exact-span-of-each-token) | a query printed by `SparqlFormatter` and read again, and the positions of `SparqlTokeniser` | the same query | not applicable | not applicable. **dotNetRDF 3.5.2: ✘ `Format` drops the `SEPARATOR` and the `DISTINCT` of aggregates, prints `DISTINCTSTRLEN`, indents a line break in a literal, and prints a nested `EXISTS` the parser refuses. The tokeniser's spans cut the text exactly** | Observed, Source |
+| [TSD-104](#tsd-104-dotnetrdf-leaves-the-start-node-out-of--when-a-cycle-or-a-self-loop-leads-back-to-it) | `ex:a skos:broader+ ?o` where `ex:a` is on a cycle or a self-loop | the start node is in the result | not tested | not tested. **dotNetRDF 3.5.2: ✘ the start node is left out** | Observed, Documented |
+| [TSD-105](#tsd-105-dotnetrdf-ignores-a-constant-start-or-end-of-a-negated-property-set) | a negated property set with a constant start or end | the constant restricts the triples | not tested | not tested. **dotNetRDF 3.5.2: ✘ the constant is ignored** | Observed, Documented |
+| [TSD-106](#tsd-106-dotnetrdf-gives-a-zero-length-row-to-a-values-term-that-is-not-in-the-graph) | `VALUES ?s { ex:z } ?s ex:p* ?o` with `ex:z` in no triple | our reading, no row. A constant in the pattern is its own match | not tested | not tested. **dotNetRDF 3.5.2: ✘ a row `ex:z`, `ex:z` (an arguable reading)** | Observed, Documented |
+| [TSD-107](#tsd-107-dotnetrdf-counts-0-for-count-over-a-pattern-with-no-variable-that-matches) | `COUNT(*)` over a pattern with no variable that matches | 1 | not tested | not tested. **dotNetRDF 3.5.2: ✘ 0** | Observed, Documented |
+| [TSD-108](#tsd-108-dotnetrdf-gives-the-wrong-number-of-rows-for--and--when-an-earlier-pattern-binds-the-start) | `?` and `|` after a pattern that binds the start | `?` a set, `|` a union, a join changes no count | not tested | not tested. **dotNetRDF 3.5.2: ✘ the self-loop four times, a pair found by both branches four times** | Observed, Documented |
+| [TSD-109](#tsd-109-dotnetrdf-multiplies-the-rows-of-a-sub-select-that-holds-a-path-when-the-algebra-optimiser-is-off) | a sub-select that holds a path, joined with an earlier pattern | each row once | not tested | not tested. **dotNetRDF 3.5.2: ✘ rows doubled with `AlgebraOptimisation` false** | Observed, Documented |
+| [TSD-110](#tsd-110-dotnetrdf-leaves-a-bindifbound-after-an-optional-unbound-when-the-parsers-optimisation-is-off) | `BIND(IF(BOUND(?t), …))` after an `OPTIONAL` | `?c` bound | not tested | not tested. **dotNetRDF 3.5.2: ✘ unbound with `QueryOptimisation` false** | Observed, Documented |
+| [TSD-111](#tsd-111-dotnetrdf-prints-a-grouped-path-as-another-path) | the text printed for a grouped path | the same path | not tested | not tested. **dotNetRDF 3.5.2: ✘ `ToString()` loses the group and the inverse of a negated set, and prints `**`** | Observed, Documented |
+| [TSD-112](#tsd-112-dotnetrdf-returns-one-row-with-the-variable-unbound-for--with-a-constant-end-when-nothing-matches-so-exists-and-not-exists-are-wrong) | `?o skos:broader+ ex:a` and `ex:a ^skos:broader+ ?o` where nothing matches, inside `EXISTS` | no row | not tested | not tested. **dotNetRDF 3.5.2: ✘ one row with `?o` unbound, so `EXISTS` and `NOT EXISTS` are wrong** | Observed, Documented |
+| [TSD-113](#tsd-113-which-sparql-11-path-forms-and-positions-dotnetrdf-evaluated-as-the-specification-says) | the path forms and positions that passed | the path semantics | not tested | not tested. **dotNetRDF 3.5.2: `^p`, `p/p` and `ex:type/p*` passed in every position. 752 of 886 cases passed** | Observed |
+| [TSD-114](#tsd-114-dotnetrdfs-graph-api-and-its-sparql-engine-use-the-same-indexes-and-removing-the-pair-indexes-slows-both) | the graph API and SPARQL, and the pair indexes | not specified | not tested | not tested. **dotNetRDF 3.5.2: the same indexes serve both. Without the pair indexes both slow down, about 90 and 26 times on one question** | Observed, Source |
+| [TSD-115](#tsd-115-dotnetrdfs-skos-reasoner-keeps-one-parent-for-a-concept-so-on-a-diamond-the-first-triple-asserted-decides-which-is-copied) | the SKOS reasoner on a diamond | not applicable | not tested | not tested. **dotNetRDF 3.5.2: the first parent stored is the only one copied** | Observed, Source |
+| [TSD-116](#tsd-116-dotnetrdfs-skos-reasoner-copies-match-links-up-the-hierarchy-and-does-not-infer-the-closure-of-skosbroader) | the SKOS reasoner and match links | not applicable | not tested | not tested. **dotNetRDF 3.5.2: `skos:exactMatch` and `skos:broadMatch` are copied up the hierarchy** | Observed, Source |
+| [TSD-117](#tsd-117-dotnetrdfs-skos-reasoner-does-not-end-on-a-cycle-or-a-self-loop) | the SKOS reasoner on a cycle or a self-loop | not applicable | not tested | not tested. **dotNetRDF 3.5.2: does not end, `OutOfMemoryException` with a 256 MB heap** | Observed, Source |
+| [TSD-118](#tsd-118-dotnetrdfs-reasoners-infer-nothing-if-attached-before-the-load-or-not-initialised-once-and-never-retract) | when a reasoner infers | not applicable | not tested | not tested. **dotNetRDF 3.5.2: nothing if attached before load or not initialised, once only, never retracted** | Observed, Source |
+| [TSD-119](#tsd-119-dotnetrdfs-dataset-without-a-union-default-graph-sees-only-the-default-graph-and-a-lookup-on-one-graph-sees-that-graph-alone) | a dataset without a union default graph, and a lookup on one graph | not specified | not tested | not tested. **dotNetRDF 3.5.2: sees the default graph or that graph alone** | Observed, Source |
+| [TSD-120](#tsd-120-dotnetrdf-compares-a-literal-by-lexical-form-in-strict-mode-and-by-value-in-loose-mode-and-under-loose-the-index-disagrees-with-equals) | a literal under `Strict` and `Loose` equality | not specified | not tested | not tested. **dotNetRDF 3.5.2: lexical under `Strict`, by value under `Loose`, and the index disagrees with `Equals` under `Loose`** | Observed, Source |
+| [TSD-121](#tsd-121-dotnetrdf-throws-when-a-triple-is-asserted-while-a-lookup-of-the-graph-is-enumerated) | asserting a triple while a lookup is enumerated | not specified | not tested | not tested. **dotNetRDF 3.5.2: `InvalidOperationException`. Retracting threw nothing** | Observed |
+| [TSD-122](#tsd-122-dotnetrdfs-parser-throws-nullreferenceexception-for-an-exists-inside-a-bind-expression-whose-pattern-uses-a-prefixed-name) | `BIND(IF(EXISTS { ?t skos:broader+ ?c }, …))` with prefixed names | parses | not tested | not tested. **dotNetRDF 3.5.2: ✘ `NullReferenceException` from the parser. Full IRIs parse** | Observed |
 
 ## 6. The findings
 
@@ -2511,6 +2530,20 @@ The two-step path `<urn:a>/<urn:b>?`, the free object and the path in a sub-sele
 
 **Reproduce it.** Load the chain `n6 a n7`, `n7 b n8`, `n8 c n9` and run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena. For the second, bind `?o` once by `VALUES` and once by `FILTER`. The guard needs further nodes `n1` and others in the dataset to show the difference.
 
+**Addendum, 2026-12-05.** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, in the four modes of TSD-104 (case D6 there). The rows also come back several times, and the same happens with `*` and with a `FILTER` in place of `VALUES`. The data is the chain `ex:n0 skos:broader ex:n1`, then `ex:n1` to `ex:n2`, `ex:n2` to `ex:n3` and `ex:n3` to `ex:n4`, and `P` is `skos:broader/skos:broader/skos:broader?`.
+
+| Query | Expected | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT ?o WHERE { VALUES ?o { ex:n1 } ex:n0 P ?o }` | no row | `ex:n1` four times, in all four modes |
+| `SELECT ?o WHERE { VALUES ?o { ex:n3 } ex:n0 P ?o }` | `ex:n3` once | `ex:n3` six times |
+| the same with `skos:broader/skos:broader/skos:broader*` and `ex:n1` | no row | `ex:n1` twice |
+| the same with `*` and `ex:n4` | `ex:n4` once | `ex:n4` three times |
+| `SELECT ?o WHERE { ex:n0 P ?o . FILTER(?o = ex:n1) }` | no row | `ex:n1` four times when the algebra optimiser is on (`default`, `no-query-opt`), right when it is off, since it moves the filter into the pattern |
+| `VALUES ?o { ex:n1 } ex:n0 skos:broader/skos:broader ?m . ?m skos:broader? ?o` | no row | `ex:n1` twice, in all four modes |
+| `SELECT ?s WHERE { VALUES ?s { ex:n1 ex:n2 } FILTER NOT EXISTS { ex:n0 P ?s } }` | `ex:n1` | no row, in all four modes |
+
+The path in a sub-select joined with `VALUES`, `{ SELECT ?o WHERE { ex:n0 P ?o } } VALUES ?o { ex:n1 }`, gave the expected rows, and so did the same for `*` with `ex:n4`. Splitting at the star, `ex:n0 skos:broader/skos:broader ?m . ?m skos:broader* ?o . VALUES ?o { ex:n4 }`, passes for `*` and not for `?`, as the sixth row shows. `MINUS` in place of `FILTER NOT EXISTS` gave `ex:n1`.
+
 ### TSD-91. dotNetRDF adds no solution for an empty group that is a branch of a UNION when the other branch has solutions
 
 **Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-04, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (the algebra of group graph patterns and union) gives the empty group one solution. Source not read.
@@ -2966,6 +2999,481 @@ Lines and positions start at 1, and the end position is one past the last charac
 
 **Reproduce it.** Parse each query of the table, print it with `new SparqlFormatter().Format(query)` and with `query.ToString()`, parse the text again and run it over the graph. For the tokeniser, run `new SparqlTokeniser(new StringReader(text), SparqlQuerySyntax.Sparql_1_1)`, call `GetNextToken()` until the end token and cut the text with the line and position of each token as above.
 
+### TSD-104. dotNetRDF leaves the start node out of `+` when a cycle or a self-loop leads back to it
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Also seen by the spike `spikes/graph-api-versus-sparql/` of the same repository at commit `95e2861`. Documented, since SPARQL 1.1 section 18.4 gives `ex:a skos:broader+ ?o` the nodes of ALP from each node one step away, so the start node is in the result when a path of one step or more leads back to it.
+
+**Context.** Found by the matrix of path forms of the property path spike, where the form `skos:broader+` passed 52 of its 70 cases. The graph API spike counted the same fault in 15 of 186 ancestor cases and in 3 of 8 subclass cases when it used `+` to walk a hierarchy that holds a cycle or a self-loop.
+
+**What the store does.** The data is `ex:a skos:broader ex:b . ex:b skos:broader ex:a . ex:s skos:broader ex:s .` and the result is the same in all four modes.
+
+| Query | Expected | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT ?o WHERE { ex:a skos:broader+ ?o }` | `ex:a`, `ex:b` | `ex:b` |
+| `SELECT ?o WHERE { ex:s skos:broader+ ?o }` | `ex:s` | no row |
+| `ASK { ex:s skos:broader+ ex:s }` | true | false |
+| `SELECT ?s WHERE { ?s skos:broader+ ?s }` | `ex:a`, `ex:b`, `ex:s` | `ex:s` |
+| `SELECT ?o WHERE { ex:a (skos:broader/skos:broader)+ ?o }` | `ex:a` | no row |
+
+`*` is correct on the same data, and the cycle and the self-loop ended in every case of both spikes.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** Where the start node may be in the answer, a project writes `SELECT DISTINCT ?o WHERE { ex:a skos:broader/skos:broader* ?o }`, one step and then `*`. It gave the expected rows in all four queries above and in the `ASK`, and also for `?s skos:broader/skos:broader* ?s`. The `DISTINCT` is needed because `/` keeps duplicates. A test for a cycle through a node never uses `p+`.
+
+**Reproduce it.** Load the data above and run each query on dotNetRDF 3.5.2 in memory. Or run `dotnet run --project spikes/property-paths-skos-hierarchy` from the root of hyperthunk/obrys at `fdf2f69` and read the reproduction D1.
+
+### TSD-105. dotNetRDF ignores a constant start or end of a negated property set
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Documented, since SPARQL 1.1 section 18.4 evaluates `!(p)` over the triples that match the terms or variables as written, so a constant restricts them.
+
+**Context.** Found by the form `!(rdf:type)`, which passed 27 of its 70 cases.
+
+**What the store does.** The data is `ex:a ex:p ex:b . ex:c ex:p ex:d . ex:a ex:q ex:e . ex:z ex:r ex:a . ex:z2 ex:r ex:a .` and the engine returns the objects or subjects of every triple whose predicate is not in the set. The result is the same in all four modes.
+
+| Query | Expected | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT ?o WHERE { ex:a !(ex:q) ?o }` | `ex:b` | `ex:b`, `ex:d`, `ex:a` twice |
+| `SELECT ?s WHERE { ?s !(ex:q) ex:d }` | `ex:c` | `ex:a`, `ex:c`, `ex:z`, `ex:z2` |
+| `ASK { ex:a !(ex:q) ex:d }` | false | true |
+
+The form also multiplies rows when it follows a pattern that binds its start. `SELECT ?x ?o WHERE { ?x ex:r ?s . ?s !(ex:q) ?o }` gives each of its two rows twice with the parser's `QueryOptimisation` false (`no-query-opt` and `both-off`) and the right rows in `default` and `no-algebra-opt`. The path written first, and the same query with a plain predicate, are right in all four modes. In the matrix, `!(rdf:type)` failed with a constant start (0 of 12), a constant end (0 of 7) and each of the four positions where a neighbouring pattern binds the start or the end (0 of 1 each) in `default` mode.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A project never gives a negated property set a constant end or start. It filters after the path, `?s !(ex:q) ?o . FILTER(?s = ex:a)`, or binds the start with `VALUES ?s { ex:a } ?s !(ex:q) ?o`, or uses a variable predicate, `ex:a ?p ?o . FILTER(?p != ex:q)`. All three gave the expected rows in all four modes.
+
+**Reproduce it.** Load the data above and run each query. Or run the spike of TSD-104 and read the reproduction D2.
+
+### TSD-106. dotNetRDF gives a zero-length row to a `VALUES` term that is not in the graph
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Documented, with a reading that is arguable. SPARQL 1.1 section 18.4 gives the pairs of `?s p* ?o` over the nodes of the active graph, and `VALUES` is joined with that, so a term outside the graph has no partner. A constant written in the pattern is another case, where the term is its own zero-length match even outside the graph (TSD-08, TSD-51, TSD-Q3).
+
+**Context.** Found by the `VALUES` column of the matrix, which `*`, `?`, `(a|b|c)*` and `^p*` failed.
+
+**What the store does.** The data is `ex:a ex:p ex:b .`. The engine substitutes the term, as it does for a constant, in all four modes.
+
+| Query | Specification, our reading | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT ?s ?o WHERE { VALUES ?s { ex:z } ?s ex:p* ?o }` | no row | `ex:z`, `ex:z` |
+| `SELECT ?s ?o WHERE { VALUES ?s { ex:z } ?s ex:p? ?o }` | no row | `ex:z`, `ex:z` |
+| `SELECT ?o WHERE { ex:z ex:p* ?o }` | `ex:z` | `ex:z` |
+
+The same behaviour showed under `OPTIONAL` with the start bound by `VALUES`. We hold the specification's reading as the stricter one and the engine's as a choice an implementation may make, so this is a departure to know about more than a fault.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A project that needs no row for a term outside the graph puts the path in a sub-select joined with the table, `{ SELECT ?s ?o WHERE { ?s ex:p* ?o } } VALUES ?s { ex:z }`, or filters after the path, `?s ex:p* ?o . FILTER(?s IN (ex:z))`. Both gave no row in all four modes.
+
+**Reproduce it.** Load the data above and run each query. Or run the spike of TSD-104 and read the reproduction D3.
+
+### TSD-107. dotNetRDF counts 0 for `COUNT(*)` over a pattern with no variable that matches
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Documented, since a pattern with no variable that matches gives one empty solution, which SPARQL 1.1 section 18.5 counts as 1 (the spike's citation). Extends TSD-48, which records the same on RDF4J 6.1.0.
+
+**Context.** Found by the `count` column of the matrix, a `SELECT (COUNT(*) AS ?n)` over a pattern with both ends constants.
+
+**What the store does.** The data is `ex:a ex:p ex:b .` and the result is the same in all four modes.
+
+| Query | Expected | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT (COUNT(*) AS ?n) WHERE { ex:a ex:p ex:b }` | 1 | 0 |
+| `SELECT (COUNT(*) AS ?n) WHERE { ex:a ex:p+ ex:b }` | 1 | 0 |
+
+A plain triple pattern shows it, so it is not about paths. `SELECT *` gives one row with no binding and `ASK` is right. In the matrix the `count` column passed for `^skos:narrower`, `skos:broader/skos:broader` and `ex:type/skos:broader*` (10 of 10) and failed for the other forms, and we do not know why.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A project that counts a match with no variable adds one, `ex:a ex:p+ ex:b . VALUES ?one { 1 }`, which gave 1, or uses `ASK` or `SELECT *`.
+
+**Reproduce it.** Load the data above and run each query. Or run the spike of TSD-104 and read the reproduction D4.
+
+### TSD-108. dotNetRDF gives the wrong number of rows for `?` and `|` when an earlier pattern binds the start
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Documented, since SPARQL 1.1 sections 9.3, 9.4 and 18.4 make `?` a set and `|` a union, so a join does not change the number of rows a node gives.
+
+**Context.** Found by the join positions of the matrix, which `skos:broader?` and `(skos:broader|^skos:narrower)` failed in all four.
+
+**What the store does.** The data is `ex:a ex:type ex:s . ex:s skos:broader ex:s . ex:b ex:type ex:d . ex:d skos:broader ex:t . ex:t skos:narrower ex:d .` and the result is the same in all four modes.
+
+| Query | Expected | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT ?a ?x WHERE { ?a ex:type ?t . ?t skos:broader? ?x }` | (a,s) (b,d) (b,t) | (a,s) four times, (b,d), (b,t) |
+| `SELECT ?a ?x WHERE { ?a ex:type ?t . ?t (skos:broader\|^skos:narrower) ?x }` | (a,s) (b,t) (b,t) | (a,s), (b,t) four times |
+
+With `QueryOptimisation` false the late form `?t skos:broader? ?x . ?a ex:type ?t` is right, and the default parser reorders it into the wrong one. Six matrix cases with the path written before the typing pattern (forms `?`, `!(p)` and the one-step alternative) differ between modes for this reason, which TSD-105 shows for `!(p)`.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A project puts the path in a sub-select that is joined with the typing pattern, `{ SELECT ?t ?x WHERE { ?t skos:broader? ?x } } ?a ex:type ?t`, and writes `|` as an explicit `UNION`, `{ ?t skos:broader ?x } UNION { ?x skos:narrower ?t }`. Each gave the expected rows in all four modes.
+
+**Reproduce it.** Load the data above and run each query in the default parse and with `QueryOptimisation = false`. Or run the spike of TSD-104 and read the reproduction D5.
+
+### TSD-109. dotNetRDF multiplies the rows of a sub-select that holds a path when the algebra optimiser is off
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Documented, since SPARQL 1.1 section 18.5 (the spike's citation, Project and Join) gives a sub-select once and a join that keeps each asset once for its type.
+
+**Context.** Found by the case `in/subquery-star`, which passed in `default` and failed in `no-algebra-opt` and `both-off`. On the 50-asset data of the spike, the assets under one concept gave 78 rows where 20 are right.
+
+**What the store does.** The data is `ex:x1 ex:type ex:c . ex:x2 ex:type ex:c . ex:y ex:type ex:o . ex:c skos:broader ex:top . ex:o skos:broader ex:other .`.
+
+| Query | Expected | `default`, `no-query-opt` | `no-algebra-opt`, `both-off` |
+|---|---|---|---|
+| `SELECT ?a WHERE { ?a ex:type ?t . { SELECT ?t WHERE { ?t skos:broader* ex:c } } }` | `ex:x1`, `ex:x2` | as expected | `ex:x1`, `ex:x2`, `ex:x1`, `ex:x2` |
+| the same with `?t skos:broader+ ex:top` | `ex:x1`, `ex:x2` | as expected | each twice |
+| the same with a plain triple pattern `?t skos:broader ex:top` | `ex:x1`, `ex:x2` | as expected | as expected |
+
+Only a path in the sub-select, joined with a pattern written before it, shows it.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A project that sets `AlgebraOptimisation` false writes the sub-select first, `{ SELECT ?t WHERE { ?t skos:broader* ex:c } } ?a ex:type ?t`, or uses `?a ex:type ?t . FILTER EXISTS { ?t skos:broader* ex:c }`, or no sub-select, `?a ex:type ?t . ?t skos:broader* ex:c`. Each gave the expected rows in all four modes.
+
+**Reproduce it.** Load the data above, parse each query and run it with `new LeviathanQueryProcessor(dataset, o => o.AlgebraOptimisation = false)`. Or run the spike of TSD-104 and read the reproduction D7.
+
+### TSD-110. dotNetRDF leaves a `BIND(IF(BOUND(…)))` after an `OPTIONAL` unbound when the parser's optimisation is off
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Documented, since SPARQL 1.1 section 18.5 (the spike's citation, Extend) extends each solution of the pattern before it. Not about paths. We have not checked whether it is the effect of TSD-97 or of TSD-100, which the spike asked of TSD-100.
+
+**Context.** Found by the three-valued classification of the 50 assets, whose forms `three/if-exists` and `three/optional-bound` passed in `default` and failed in `no-query-opt`.
+
+**What the store does.** The data is `ex:x a ex:Asset . ex:x ex:type ex:c . ex:y a ex:Asset .` and the query is below.
+
+```sparql
+SELECT ?a ?c WHERE { ?a a ex:Asset . OPTIONAL { ?a ex:type ?t } BIND(IF(BOUND(?t), "typed", "untyped") AS ?c) }
+```
+
+| Mode | Rows |
+|---|---|
+| expected, and `default`, `no-algebra-opt`, `both-off` | (x, "typed") (y, "untyped") |
+| `no-query-opt` | (x) (y), with `?c` unbound |
+
+A full stop after the `OPTIONAL` and a group of its own around the `OPTIONAL` gave the same wrong rows in `no-query-opt`. The same query without the `BIND` is right. We ran no other expression inside the `BIND`.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A project that parses with `QueryOptimisation = false` writes the classification as a `UNION` of a `FILTER EXISTS` branch and a `FILTER NOT EXISTS` branch, which gave the expected rows in all four modes. See also TSD-97.
+
+**Reproduce it.** Parse the query with `new SparqlQueryParser { QueryOptimisation = false }` and with the default, and run both. Or run the spike of TSD-104 and read the reproduction D8.
+
+### TSD-111. dotNetRDF prints a grouped path as another path
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. Documented, since the SPARQL 1.1 grammar (section 19.8, the rules Path, PathSequence, PathEltOrInverse and PathPrimary) keeps the modifier and the inverse of a group in parentheses. The printers are the ones TSD-103 reports on for other faults.
+
+**Context.** Each case of the spike also ran once more from the text of `ToString()` of its parsed query. Six cases read back to another result.
+
+**What the store does.** The data is the chain `ex:n0 skos:broader ex:n1`, then `ex:n1` to `ex:n2`, `ex:n2` to `ex:n3`, `ex:n3` to `ex:n4`, and `ex:n0 ex:r ex:y`.
+
+| Path as written | `ToString()` prints | Read back |
+|---|---|---|
+| `(skos:broader/skos:broader)*` | `skos:broader / skos:broader*` | other rows |
+| `(skos:broader/skos:broader)+` | `skos:broader / skos:broader+` | other rows |
+| `^(skos:broader/skos:broader)` | `^ skos:broader / skos:broader` | other rows |
+| `(skos:broader*)*` | `skos:broader**` | parse refused |
+| `!(skos:broader\|^ex:r)` | `!(skos:broader \| ex:r)` | other rows |
+
+`SparqlFormatter.Format` keeps the groups and still loses the inverse inside the negated set. The forms `*`, `+`, `?`, `^`, `/`, `|` between steps, a group of alternatives under `*`, `!(p)` and a sequence of two paths survived both printers, with the same rows after the read-back and the same text when printed twice.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A project that rewrites a query never prints a parsed query that holds a path of these forms and parses it again. It edits the original text, as TSD-103 recommends.
+
+**Reproduce it.** Parse `SELECT ?o WHERE { ex:n0 (skos:broader/skos:broader)* ?o }`, print it with `ToString()`, parse the text and run both. Or run the spike of TSD-104 and read the reproduction D9.
+
+### TSD-112. dotNetRDF returns one row with the variable unbound for `+` with a constant end when nothing matches, so `EXISTS` and `NOT EXISTS` are wrong
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. The data and queries below are `Repro.cs` of that spike, run in the four modes of TSD-104, with the same result in all four. Documented, since SPARQL 1.1 section 18.4 gives `?o skos:broader+ ex:a` no solution when nothing leads to `ex:a`. Source not read.
+
+**Context.** Found while comparing the graph API with SPARQL on hierarchy walks. It accounts for 110 of the 186 descendant cases and 145 of the 186 `skos:narrower` ancestor cases that failed when the plain `+` form was used. The property path spike did not report it and we have not checked why.
+
+**What the store does.** The data is `ex:a skos:broader ex:b . ex:b skos:broader ex:c .`.
+
+| Query | Expected | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT ?o WHERE { ex:a ^skos:broader+ ?o }` | no row | one row, `?o` unbound |
+| `SELECT ?o WHERE { ?o skos:broader+ ex:a }` | no row | one row, `?o` unbound |
+| `ASK { FILTER NOT EXISTS { ?o skos:broader+ ex:a } }` | true | false |
+| `ASK { FILTER EXISTS { ?o skos:broader+ ex:a } }` | false | true |
+| `ASK { FILTER NOT EXISTS { ex:a ^skos:broader+ ?o } }` | true | false |
+
+`SELECT (COUNT(*) AS ?n) WHERE { ?o skos:broader+ ex:a }` and `COUNT(?o)` give 0, which is right. These are right too. `ex:b ^skos:broader+ ?o` and `ex:c ^skos:broader+ ?o` give the rows that exist. `ex:a ^skos:broader/^skos:broader* ?o` and `?o skos:broader/skos:broader* ex:a` give no row. `ex:a skos:broader+ ?o` and `ex:a ^skos:narrower+ ?o` are right. `?s ^skos:broader+ ?o` with both ends variables is right. `ASK { ex:a ^skos:broader+ ex:b }` is false. `FILTER NOT EXISTS { ?o skos:broader+ ex:b }` is false, as it should be. `FILTER NOT EXISTS { ?o skos:broader/skos:broader* ex:a }` and `FILTER NOT EXISTS { ex:a ^skos:broader/^skos:broader* ?o }` are true. `SELECT ?x WHERE { VALUES ?x { ex:a ex:b ex:c } FILTER NOT EXISTS { ?o skos:broader+ ?x } }` gave `ex:a`, with and without `FILTER(BOUND(?o))` inside.
+
+A later probe of 2026-12-05 on dotNetRdf.Core 3.5.2, not kept in a repository, found the variable form right. With the candidate bound by the outer pattern, `EXISTS { ?target <broader>+ ?candidate . FILTER (?target IN (<X>)) }` gave the right answer for every row, as an `IF(EXISTS …)` in a `BIND`, as `FILTER EXISTS` and as `FILTER NOT EXISTS`, on a chain top, eng, ceng, leaf with a sibling and one candidate outside the data (X is `ceng`, true for top and eng and false for the rest). A nested decision of four `EXISTS` in nested `IF`, written with full IRIs, gave the expected value for all six candidates. So the fault needs the constant written in the path itself.
+
+**Why.** The engine yields a row for the start with no end, which is the output of `Repro.cs`. No cause is recorded.
+
+**What it means for a project.** A project never puts `+` with a constant end, or `^p+` with a constant start, inside `EXISTS` or `NOT EXISTS`. It writes one step and then `*`, `?o skos:broader/skos:broader* ex:a`, which also avoids TSD-104. A form with the constant bound by `VALUES` or by the outer pattern and a `FILTER … IN` is not affected as measured.
+
+**Reproduce it.** Load the data above and run each query. Or run `DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 mise exec dotnet@10.0 -- dotnet run --project spikes/graph-api-versus-sparql -c Release` from the root of hyperthunk/obrys at `95e2861` and read the reproduction of the inverse one-or-more path.
+
+### TSD-113. Which SPARQL 1.1 path forms and positions dotNetRDF evaluated as the specification says
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. 886 cases, 770 in a matrix of 11 forms in 13 columns and 116 written by hand. Each case has an expected result derived from hand-written closure tables that a self test checks against a walk of the edge lists, and the engine is never asked for an expected value. The `default` mode passed 752 and failed 134, and every one of the 134 is explained by TSD-104 to TSD-108 and TSD-90.
+
+**Context.** A project needs to know what it may rely on and not only what departs.
+
+**What the store does.** Each cell is the cases passed out of the cases run in `default` mode, over the positions of the spike. The `all` column is out of 70.
+
+| Form | Path | Passed |
+|---|---|---|
+| F1 | `skos:broader*` | 60 |
+| F2 | `skos:broader+` | 52 (TSD-104) |
+| F3 | `skos:broader?` | 59 (TSD-106, TSD-108) |
+| F4 | `^skos:narrower` | 70 |
+| F5 | `(skos:broader\|^skos:narrower)*` | 60 |
+| F6 | `skos:broader/skos:broader` | 70 |
+| F7 | `(skos:broader\|skos:broadMatch\|skos:exactMatch)*` | 60 |
+| F8 | `^skos:broader*` | 62 |
+| F9 | `!(rdf:type)` | 27 (TSD-105) |
+| F10 | `ex:type/skos:broader*` | 70 |
+| F11 | `(skos:broader\|^skos:narrower)` | 64 (TSD-108) |
+
+The positions are both ends variables, the start bound by `VALUES`, a constant start, a constant end, both ends constants as `SELECT *`, as `COUNT(*)` and as `ASK`, a term in no triple, the start or the end bound by a pattern before or after the path, and `INSERT … WHERE` run through `LeviathanUpdateProcessor` with both ends variables and with a constant at either end. `^skos:narrower`, `skos:broader/skos:broader` and `ex:type/skos:broader*` passed in every position. `*` forms passed everywhere except the `count` column (TSD-107) and the `VALUES` column (TSD-106), and the table shows 9 of 10 in the `zero` column for them, which we have not explained. The cases written by hand passed in these groups.
+
+| Group | Cases passed | What it shows |
+|---|---|---|
+| duplicates | 11 of 11 | `*` and `+` give no duplicates on the diamond, `/` and `|` keep them, and `(skos:broader\|skos:broader)+` gives none |
+| graph | 18 of 18 | `GRAPH ?g` and `GRAPH <iri>` count the nodes of that graph alone for the zero-length match, `FROM` and `FROM NAMED` are honoured, and a union default graph is searched across graphs |
+| three-valued | 4 of 4 | in `default`, `FILTER EXISTS` and `NOT EXISTS`, `OPTIONAL` with `BIND(IF(…))`, `MINUS` and `UNION` gave 20 matching, 19 not matching and 11 undetermined assets (TSD-110 for the mode that fails) |
+| bind | 5 of 5 | a `BIND` before and after a path |
+| subproperty | 8 of 8 | a sub-property of `skos:broader` used in data |
+| match-links | 6 of 6 | a `skos:broadMatch` and a `skos:exactMatch` |
+| aggregate | 14 of 15 | the one failure is TSD-104 |
+| inside | 9 of 11 | the failures are TSD-104 and TSD-106 |
+| cycle | 10 of 15 | the failures are TSD-104 |
+| chain | 6 of 12 | the failures are TSD-90 |
+| empty-solution | 7 of 11 | the failures are TSD-107 |
+
+The cycle and the self-loop terminated in every case, and the guard of 4 seconds a case was never needed.
+
+Timings are observations of one run, the median of 5 after one warm-up, on a generated tree of 2,000 concepts to depth 8 and 5,000 assets chosen by a seeded generator. Every count was checked against a count made without the engine, and all 34 checks passed. The query with both ends variables, `?t skos:broader+ ?anc` with 12,537 pairs, took 158 ms in `default` and 178 ms in `both-off`. A constant object end, `?a ex:type/skos:broader* K`, took 16 to 54 ms whatever the size of the subtree, which suggests it visits every typed concept. A constant subject end, `K ^skos:broader*/^ex:type ?a`, followed the size of the subtree and took 0 ms for a leaf. For the root (2,000 concepts, 5,000 assets) the four forms took, as `default / both-off`, 54 / 49, 33 / 36, 34 / 56 and 18 / 14 ms. None of this is near a problem at this size.
+
+**Why.** Not applicable, since this finding records agreement.
+
+**What it means for a project.** A compiled query may use the three forms that passed everywhere, and the `*` forms where TSD-106 and TSD-107 are avoided. Nothing was tested with `SERVICE`, inference, `CONSTRUCT` or `DESCRIBE` with a path, `DELETE … INSERT` with `USING`, `GRAPH` with the graph variable bound by an earlier pattern, blank nodes or literals as path nodes, a graph large enough to separate the forms by cost, concurrent use, or the other algebra optimisers one at a time.
+
+**Reproduce it.** Run `dotnet run --project spikes/property-paths-skos-hierarchy` from the root of hyperthunk/obrys at `fdf2f69` and read the table of path forms by position.
+
+### TSD-114. dotNetRDF's graph API and its SPARQL engine use the same indexes, and removing the pair indexes slows both
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Source read at dotNetRDF's tag `v3.5.2`, the files and lines in **What the store does**. Observed by a wrapper around the dataset that counts the calls the engine makes, and by timings of one run on three index variants. Not specified, since the indexes are the library's own.
+
+**Context.** Whether the graph API (`IGraph`, `ITripleStore`, `ISparqlDataset`) bypasses indexes that SPARQL uses, or the other way round.
+
+**What the store does.** `Graph` hands its lookups to the triple collection (`Core/Graph.cs`, lines 413 and 435). The default collection is `TreeIndexedTripleCollection`, with one index each for subject, predicate and object (`Core/TreeIndexedTripleCollection.cs`, line 45) and one each for the pairs subject-predicate, subject-object and predicate-object (line 51), each an AVL `MultiDictionary` of `HashSet<Triple>` built in the constructor (lines 110 to 160). The constructor with `fullTripleIndexing` false leaves the pair indexes out (line 71), and `WithSubjectPredicate` then takes `WithSubject` and filters (lines 437 to 452), so the lookup stays correct and slower. `NonIndexedGraph` builds on a plain `TripleCollection` (`Core/NonIndexedGraph.cs`, lines 35 to 42). `TripleStore` calls the same lookup on each graph (`Core/TripleStore.cs`, lines 122 to 160) and `ITripleStore.GetQuads` adds no index (`Core/BaseTripleStore.cs`, lines 293 to 328).
+
+The engine gives a triple pattern an `IndexType` from its fixed terms (`Query/Patterns/TriplePattern.cs`, lines 71 to 88) and `SparqlEvaluationContext` calls the matching dataset method (`Query/SparqlEvaluationContext.cs`, lines 366 to 477). Paths call `GetTriplesWithPredicate`, `GetTriplesWithPredicateObject` for the reverse and `GetTriplesWithSubjectPredicate` for the forward step (`Query/LeviathanQueryProcessor.cs`, lines 1649 to 1726). Join order is a comparer with no statistics, where fewer variables go first (`Query/Patterns/BaseTriplePattern.cs`, lines 100 to 125), so the time can differ between forms of one question.
+
+| Query | Dataset calls counted |
+|---|---|
+| `?a ex:type/skos:broader* ex:Technology` | `WithPredicate` x1, `WithSubjectPredicate` x56 |
+| `ex:Postgres skos:broader+ ?o` | `WithSubjectPredicate` x4 |
+| `ex:Technology ^skos:broader+ ?o` | `WithPredicate` x1, `WithSubjectPredicate` x98 |
+| `?a ex:type ?t . ?t skos:broader ?p` | `WithPredicate` x1, `WithSubjectPredicate` x22 |
+| `?s skos:broader ex:Technology` | `WithPredicateObject` x1 |
+| `ex:Postgres ?p ?o` | `WithSubject` x1 |
+| `?s skos:broader ?o` | `WithPredicate` x1 |
+| `?s ?p ?o` | `Triples`, a full scan, x1 |
+| `ASK { ex:Postgres skos:broader ex:RelationalDatabase }` | `ContainsTriple` x1 |
+
+The timings are milliseconds on one machine, the median of 5 runs after one warm-up (2 runs with no index), over a generated tree of 2,000 concepts to depth 8 and 5,000 assets seeded with 20261205. Every answer was checked against the count from the generating arrays. The graph walk is our own breadth-first walk with a visited set.
+
+| Question | Full indexing, walk / SPARQL | No pair indexes, walk / SPARQL | No index, walk / SPARQL |
+|---|---|---|---|
+| ancestors of every asset's type, 36,334 pairs | 85.2 / 471.7 | 39.4 / 379.2 | not run |
+| concepts under the root | 2.9 / 9.6 | 260.3 / 248.3 | 4000.3 / 3640.7 |
+| assets under the root | 4.1 / 50.3 | 1156.9 / 45.3 | not run |
+| concepts under the largest child | 2.8 / 6.1 | 175.4 / 188.3 | 2689.9 / 3147.3 |
+| concepts under the largest at depth 4 | 0.1 / 0.6 | 20.7 / 21.9 | 387.3 / 361.2 |
+| assets under the largest at depth 4 | 0.1 / 35.8 | 165.4 / 33.5 | 847.6 / 25753.7 |
+| concepts under a leaf at depth 8 | 0.0 / 0.1 | 0.1 / 0.2 | 2.3 / 2.4 |
+| assets under a leaf at depth 8 | 0.0 / 24.0 | 0.7 / 21.9 | 4.7 / 24742.4 |
+
+With the pair indexes removed, the walk and SPARQL slow down together on the concept questions, by about 90 times for the walk and 26 for SPARQL on the root. With no index they are slower again by about 15 times. The assets-under questions for the root and the largest child under no index did not finish one run in 8 and 12 minutes in earlier attempts, and were not run. Where one SPARQL form is fast while the walk is slow, the form calls other methods. `?a ex:type/skos:broader* K` calls no `WithPredicateObject`, so it does not need that pair index, and our walk and the inverse form `K ^skos:broader*/^ex:type ?a` call it and pay for its absence. With full indexing the walk was faster than SPARQL by 3 to over 300 times, which is the cost of the engine around the same lookups, and we did not profile where it goes.
+
+**Why.** We found no bypass in either direction, in the source or in the counts.
+
+**What it means for a project.** A project keeps full indexing. The graph API and SPARQL are served by one set of indexes, so a choice between them is a choice of cost around the lookups and not of index. See TSD-Q39 for the assets-under form that took 24 to 36 ms for a tiny answer.
+
+**Reproduce it.** Run the spike of TSD-112 and read the calls table and the timings. The run takes about 5 minutes, most of it in the timings with no index.
+
+### TSD-115. dotNetRDF's SKOS reasoner keeps one parent for a concept, so on a diamond the first triple asserted decides which is copied
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Observed by `Reasoners.cs` of that spike. Source read at dotNetRDF's tag `v3.5.2`, `dotNetRdf.Inferencing/Query/Inference/SKOSReasoner.cs`, lines 116 to 158 and 142 to 150.
+
+**Context.** The walks over SKOS hierarchies did not work consistently in earlier projects, and we looked for a reason that reproduces.
+
+**What the store does.** `StaticSkosReasoner.Initialise` sets the parent of a concept from a `skos:broader` or `skos:narrower` triple only when none is stored, so the first triple read wins. The data has `ex:a28 ex:type ex:DiaBottom` and `ex:DiaBottom skos:broader ex:DiaLeft` and `ex:DiaRight`, all concepts. After `new SkosReasoner().Apply(g)`:
+
+| Asserted first | `ex:a28` typed `ex:DiaLeft` | `ex:a28` typed `ex:DiaRight` |
+|---|---|---|
+| the triple to `ex:DiaLeft` | yes | no |
+| the triple to `ex:DiaRight` | no | yes |
+
+Sixteen fresh processes gave the same result as the first row each time. On the whole data the reasoner added 73 `ex:type` triples, and `ex:DiaRight` was the one SKOS item of 9 that stayed wrong with the graph API after `Apply`.
+
+**Why.** The code above.
+
+**What it means for a project.** A project walks the asserted `skos:broader` triples with a visited set and never depends on the reasoner for a diamond. The result of the reasoner can differ between two loads of the same data in another order.
+
+**Reproduce it.** Assert the two `skos:broader` triples in each order into a `Graph` that holds the concepts and the asset, call `Apply`, and ask which of `ex:DiaLeft` and `ex:DiaRight` the asset is typed with. Or run the spike of TSD-112.
+
+### TSD-116. dotNetRDF's SKOS reasoner copies match links up the hierarchy and does not infer the closure of `skos:broader`
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Observed by `Reasoners.cs` of that spike. Source read at dotNetRDF's tag `v3.5.2`, `dotNetRdf.Inferencing/Query/Inference/SKOSReasoner.cs`, lines 76 to 110 and line 83.
+
+**Context.** The same as TSD-115.
+
+**What the store does.** `Apply` copies each non-hierarchy triple whose object is a concept up the stored parents. Predicates other than `skos:broader` and `skos:narrower` are copied too, so `skos:exactMatch` and `skos:broadMatch` are included. After `SkosReasoner.Apply` on the data of the spike, `ex:DeployedPostgres skos:exactMatch ex:Postgres` also held the same link to `ex:Database`, `ex:RelationalDatabase` and `ex:Technology`. Of the triples added, 73 were `ex:type`, 3 `skos:exactMatch` and 1 `skos:broadMatch`. The closure of `skos:broader` itself is not inferred, so the walk or the path was needed after `Apply` too.
+
+**Why.** The code above.
+
+**What it means for a project.** A project that reads match links after `Apply` gets links it never asserted. It walks from the asserted data.
+
+**Reproduce it.** Run `new SkosReasoner().Apply(g)` over a graph with a match link from one concept to another that has a `skos:broader` parent and list the match triples. Or run the spike of TSD-112.
+
+### TSD-117. dotNetRDF's SKOS reasoner does not end on a cycle or a self-loop
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Observed by `Reasoners.cs` of that spike, in a child process with a heap limit and a time limit so that the run itself survives. Source read at dotNetRDF's tag `v3.5.2`, `dotNetRdf.Inferencing/Query/Inference/SKOSReasoner.cs`, lines 86 to 100.
+
+**Context.** The same as TSD-115.
+
+**What the store does.** `Apply` copies triples up the stored parents in a loop that has no visited set (lines 76 to 110), and a cycle never ends the loop. On the data with the cycle `ex:CycA` and `ex:CycB` and the self-loop, with a heap limit of 256 MB (`DOTNET_GCHeapHardLimit=0x10000000`) and a limit of 30 seconds, the child process ended with `OutOfMemoryException` after 2,202 ms. We did not run it with the default heap.
+
+**Why.** The code above.
+
+**What it means for a project.** A project does not call the SKOS reasoner on data that may hold a cycle or a self-loop.
+
+**Reproduce it.** Load the cycle and the self-loop into a `Graph`, set the heap limit in the environment of a child process and call `new SkosReasoner().Apply(g)`.
+
+### TSD-118. dotNetRDF's reasoners infer nothing if attached before the load or not initialised, once, and never retract
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Observed by `Reasoners.cs` of that spike. Source read at dotNetRDF's tag `v3.5.2`, `InferencingTripleStore.cs` lines 49 to 73 and 126 to 129, `SKOSReasoner.cs` lines 116 to 175 and `RDFSReasoner.cs` lines 86 to 259 (the `Initialise` of the static one at line 155).
+
+**Context.** The same as TSD-115. SKOS has 9 items and RDFS 8, each answered like a hand oracle.
+
+**What the store does.** `InferencingTripleStore.ApplyInference` runs when a graph is added. Nothing runs again when a triple is asserted afterwards. `SkosReasoner` calls `Initialise` on each `Apply`, and `StaticSkosReasoner` and `StaticRdfsReasoner` need the caller to call it. The table gives the items answered like the oracle by the one-step lookup of the graph API.
+
+| Setup | SKOS | RDFS |
+|---|---|---|
+| no reasoner | 0 of 9 | 4 of 8 |
+| `Auto.Apply(g)` after load | 8 of 9 | 8 of 8 |
+| `Static.Apply(g)`, no `Initialise` | 0 of 9 (175 to 175 triples) | 4 of 8 (20 to 29) |
+| `Static.Initialise(g)`, then `Apply(g)` | 8 of 9 | 8 of 8 |
+| store with `Auto`, added before load | 0 of 9 (175 to 175) | 4 of 8 (20 to 20) |
+| store with `Auto`, added after load | 8 of 9 | 8 of 8 |
+| store with `Static`, added before load | 0 of 9 | 4 of 8 |
+| store with `Static`, added after load | 0 of 9 (175 to 175) | 4 of 8 (20 to 29) |
+| graph built, then `store.Add(g)` | 8 of 9 | 8 of 8 |
+| `Auto.Apply(g, inferredGraph)`, read through the graph on `g` | 0 of 9 | 4 of 8 |
+| the same, read through the store methods | 8 of 9 | 8 of 8 |
+| the same, dataset with no union default graph | 0 of 9 | 4 of 8 |
+| the same, dataset with the union | 8 of 9 | 8 of 8 |
+
+The walk and the path answered 9 of 9 and 8 of 8 in every setup. Inference is one-shot. After a store with `SkosReasoner` was loaded, `ex:a99 ex:type ex:Postgres` asserted later was not typed `ex:Technology` by the graph API or by a plain SPARQL pattern, and was by the path and by our walk, and was by the graph API after `store.ApplyInference(g)`. For RDFS, `ex:i8` typed `ex:LinuxServer` asserted later was not typed `ex:Asset` by the graph API or the plain pattern and was by the path. Inference is never retracted, since the output goes into the same graph. After `ex:Hybrid rdfs:subClassOf ex:Device` was retracted and the same `RdfsReasoner` applied again, the instances of `ex:Device` were `ex:i3` and `ex:i4` by the graph API and by the path, where `ex:i3` alone is right, and a fresh `RdfsReasoner` left `ex:i4` typed. A `StaticRdfsReasoner` initialised before `ex:Tiny rdfs:subClassOf ex:LinuxServer` and `ex:i9` typed `ex:Tiny` were asserted did not type `ex:i9` as `ex:Server` after `Apply`, and an `RdfsReasoner` applied afterwards did. With the output in a separate graph, 175 triples stayed in `g` and 77 went to the named graph for SKOS.
+
+**Why.** The code above. For the separate graph, see TSD-119.
+
+**What it means for a project.** What a lookup returns depends on when the reasoner ran. A project does not use a reasoner for a closure, and walks the asserted triples.
+
+**Reproduce it.** Run the spike of TSD-112 and read the reasoner matrix.
+
+### TSD-119. dotNetRDF's dataset without a union default graph sees only the default graph, and a lookup on one graph sees that graph alone
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Source read at dotNetRDF's tag `v3.5.2`, `Query/Datasets/InMemoryDataset.cs` lines 49 to 80 and `Query/Datasets/BaseDataset.cs` lines 767 to 811. Observed by the six views of the spike.
+
+**Context.** The same data was read through six views to see where the answer depends on the view.
+
+**What the store does.** `InMemoryDataset` wraps a store and takes a flag for the union default graph. Without it a query sees the default graph only, and the dataset methods apply the active or default graph and otherwise fan out. The data is split into a scheme graph, an asset graph and a decoy `skos:broader` triple in the default graph.
+
+| View | What the walk reads |
+|---|---|
+| `FLAT/IGraph` | one graph holding everything |
+| `SPLIT/TripleStore` | the store methods, over every graph |
+| `SPLIT/GetQuads` | `ITripleStore.GetQuads`, over every graph |
+| `SPLIT/dataset-union` | an `ISparqlDataset` with the union default graph |
+| `SPLIT/dataset-default-only` | the same dataset without the union, which finds the decoy and nothing else |
+| `SPLIT/scheme-graph` | the scheme graph alone, which has no assets |
+
+The walk matched the oracle in every closure case in each view that holds the data. The inferred graph of TSD-118 is seen by the store methods and the union dataset, and not by the graph on `g` or the dataset without the union.
+
+**Why.** The flag and the choice of graph, in the code above.
+
+**What it means for a project.** A project that splits data across graphs reads it through `new InMemoryDataset(store, true)` or the store methods, and never a dataset without the union or a single `IGraph`.
+
+**Reproduce it.** Load a scheme graph and an asset graph into a `TripleStore`, with a triple in the default graph, and run one query through `new InMemoryDataset(store, false)` and `new InMemoryDataset(store, true)`.
+
+### TSD-120. dotNetRDF compares a literal by lexical form in `Strict` mode and by value in `Loose` mode, and under `Loose` the index disagrees with `Equals`
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Source read at dotNetRDF's tag `v3.5.2`, `Core/EqualityHelper.cs` lines 47 and 157 to 163, `Core/BaseUriNode.cs` lines 55 and 101 to 114, `Core/BaseBlankNode.cs` lines 60 and 79. Observed by `Loading.cs` of that spike.
+
+**Context.** Whether a node made by a parser, by the graph or by our code finds the same triples, and what the literal mode changes.
+
+**What the store does.** The mode is one static property of the process. The hash of a literal is lexical and the comparison under `Loose` is by value. The columns are the index lookup, a scan with `Equals`, `ContainsTriple`, a SPARQL constant, and `FILTER(?o = term)`.
+
+| Stored, lookup | Strict, all but the filter | Strict, the filter | Loose, index | Loose, scan |
+|---|---|---|---|---|
+| `"1"^^integer`, the same | yes | yes | yes | yes |
+| `"01"^^integer`, `"+1"^^integer` | no | yes | no | yes |
+| `"1.0"^^decimal` against integer 1 | no | yes | no | no |
+| `"1.00"^^decimal`, stored `"1.0"` | no | yes | no | yes |
+| plain `"x"` and `"x"^^xsd:string` | yes | yes | yes | yes |
+| `"x"` against `"x"@en` | no | no | no | no |
+| `"x"@en` and `"x"@EN` | yes | yes | yes | yes |
+
+Under `Loose`, `"01"^^integer`, `"+1"^^integer` and `"1.00"^^decimal` are found by the scan and by `FILTER`, and not by the index or a SPARQL constant. A literal that is an IRI by its text is not an IRI node (an IRI-looking literal equals the IRI node: false), so a walk filters its objects with `IsUri`. A literal subject is accepted by `Assert`.
+
+**Why.** The code above.
+
+**What it means for a project.** A project leaves the mode `Strict`, treats it as global to the process, and compares numbers by `FILTER` where a value match is meant.
+
+**Reproduce it.** Assert the stored literals and ask for each lookup by the index, by a scan with `Equals` and by SPARQL, under each mode.
+
+### TSD-121. dotNetRDF throws when a triple is asserted while a lookup of the graph is enumerated
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. Observed by `Mutation.cs` of that spike. Not specified.
+
+**Context.** A walk that changes the graph while it reads.
+
+**What the store does.** The lookup returns the live `HashSet<Triple>` of the index. A count taken from it moved from 1 to 2 when a triple was asserted, so it is not a snapshot.
+
+| Action during the enumeration | Result |
+|---|---|
+| retract while enumerating a lookup | no exception |
+| retract while enumerating `g.Triples` | no exception, 178 of 178 triples visited |
+| assert a new `skos:broader` triple while enumerating `GetTriplesWithPredicate(broader)` | `InvalidOperationException`, "Collection was modified; enumeration operation may not execute." |
+| assert while reading a SPARQL result of a path | no exception, 23 asserted while reading 23 rows, since the result is materialised first |
+
+A parsed query and a processor run before, after adding and after removing an edge gave 6, 7 and 6 rows, so nothing is kept between runs. Eight threads reading with our walk made 69,600 walks in 534 ms with 0 differences from the oracle and 0 exceptions, and four threads on one shared dataset with a new processor per query made 320 queries in 54 ms and 0 differences. There was no writer (TSD-Q40).
+
+**Why.** The lookup hands out the live set of the index (TSD-114).
+
+**What it means for a project.** A project takes `.ToList()` before any change while it walks, since the cases that did not throw are not a guarantee.
+
+**Reproduce it.** Enumerate `g.GetTriplesWithPredicate(p)` and assert a triple with that predicate inside the loop.
+
+### TSD-122. dotNetRDF's parser throws `NullReferenceException` for an `EXISTS` inside a `BIND` expression whose pattern uses a prefixed name
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 by a scratch probe of 2026-12-05 that is not kept in a repository, with the reproduction below as the evidence. Not specified. The cause is not read from source.
+
+**Context.** Found while writing a compiled decision as an `IF(EXISTS …)` in a `BIND`. The pattern inside the `EXISTS` used prefixes declared by the query. TSD-102 records that an `EXISTS` inside an expression is parsed with a fresh context, to which no factory of the parser is given, and that a nested one is refused with "no Query Parser to call into". It does not record this exception, and the cause may be the same, which is a hypothesis.
+
+**What the store does.** The data is `ex:q1 ex:cand ex:top . ex:eng skos:broader ex:top .`.
+
+```sparql
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX ex: <http://example.org/>
+SELECT ?q ?d WHERE { ?q ex:cand ?c . BIND(IF(EXISTS { ?t skos:broader+ ?c }, "above", "no") AS ?d) }
+```
+
+`SparqlQueryParser.ParseFromString` throws `System.NullReferenceException`, not an `RdfParseException`, in `TryParseBindAssignment` and then `TryParseExpression`. With `<http://www.w3.org/2004/02/skos/core#broader>` written in full inside the `EXISTS` the query parses. The same `EXISTS` with prefixed names as `FILTER EXISTS { … }` at pattern level parses and evaluates correctly.
+
+**Why.** No cause is recorded.
+
+**What it means for a project.** A generator writes full IRIs inside any `EXISTS` that sits in an expression, and a caller catches more than `RdfParseException` from the parser.
+
+**Reproduce it.** Parse the query above with the data's prefixes declared, then with the IRI of `skos:broader` written in full inside the `EXISTS`.
+
 ## 7. Corrections, and what they taught us
 
 ### 7.1 rdflib and the order of an update (TSD-01)
@@ -3054,3 +3562,5 @@ What we take from it. A finding in a field the record already covers is read aga
 | TSD-Q36 | why RDF4J 6.1.0 fills an update's templates with every variable unbound when its `WHERE` holds a path with `?` or `*`, and whether `+`, a later release or an upstream report bears on it | every generated composite operation is wrong on RDF4J (TSD-67's addendum). Isolated 2026-11-01 to the path, with `OPTIONAL` and the transaction ruled out | read `SailUpdateExecutor` and the path evaluation at the tag `6.1.0`, probe `+` and the smallest update that fails, search the upstream tracker, and rerun the JVM benchmark on a later RDF4J |  |
 | TSD-Q37 | why an `OPTIONAL` join to a property inside `GRAPH ?g` with `?g` from `VALUES` costs four times a plain read on Oxigraph and a `UNION` six times on rdflib (TSD-71) | a generated read must choose its form per engine until the cause is known | read each engine's plan for the two forms |  |
 | TSD-Q38 | why dotNetRDF 3.5.2 leaves the optional part unbound when the filter of an `OPTIONAL` is an `EXISTS` over a pattern that names a variable the optional part does not bind (TSD-94), and whether the exception the source suggests is the cause | a generated optional part must avoid the forms until the cause is known | catch the exception in `BaseMultiset.EvalLeftJoin` with a debugger or a patched build and read it |  |
+| TSD-Q39 | why dotNetRDF 3.5.2 takes 24 to 36 ms for `?a ex:type/skos:broader* K` when the subtree is small or the answer empty, and 25 seconds with no index, where the inverse form and the graph walk were far faster (TSD-114) | the form is the natural one for a compiled query and the cost is the same for any answer | profile the engine on the form and read the path code the spike did not read |  |
+| TSD-Q40 | how dotNetRDF 3.5.2 behaves with one writer asserting while readers walk or query the same graph or dataset | TSD-121 and the thread counts cover readers only, so a store with writers is not yet supported by a finding | run readers beside a writer on an in-memory dataset and compare each answer with a snapshot |  |
