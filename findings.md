@@ -279,7 +279,7 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-119](#tsd-119-dotnetrdfs-dataset-without-a-union-default-graph-sees-only-the-default-graph-and-a-lookup-on-one-graph-sees-that-graph-alone) | a dataset without a union default graph, and a lookup on one graph | not specified | not tested | not tested. **dotNetRDF 3.5.2: sees the default graph or that graph alone** | Observed, Source |
 | [TSD-120](#tsd-120-dotnetrdf-compares-a-literal-by-lexical-form-in-strict-mode-and-by-value-in-loose-mode-and-under-loose-the-index-disagrees-with-equals) | a literal under `Strict` and `Loose` equality | not specified | not tested | not tested. **dotNetRDF 3.5.2: lexical under `Strict`, by value under `Loose`, and the index disagrees with `Equals` under `Loose`** | Observed, Source |
 | [TSD-121](#tsd-121-dotnetrdf-throws-when-a-triple-is-asserted-while-a-lookup-of-the-graph-is-enumerated) | asserting a triple while a lookup is enumerated | not specified | not tested | not tested. **dotNetRDF 3.5.2: `InvalidOperationException`. Retracting threw nothing** | Observed |
-| [TSD-122](#tsd-122-dotnetrdfs-parser-throws-nullreferenceexception-for-an-exists-inside-a-bind-expression-whose-pattern-uses-a-prefixed-name) | `BIND(IF(EXISTS { ?t skos:broader+ ?c }, …))` with prefixed names | parses | not tested | not tested. **dotNetRDF 3.5.2: ✘ `NullReferenceException` from the parser. Full IRIs parse** | Observed |
+| [TSD-122](#tsd-122-dotnetrdfs-parser-throws-nullreferenceexception-for-an-exists-inside-a-bind-expression-when-an-expression-inside-it-uses-a-prefixed-name) | `BIND(IF(EXISTS { … FILTER(?t != ex:none) }, …))`, a prefixed name in an expression inside the `EXISTS` | parses | not tested | not tested. **dotNetRDF 3.5.2: ✘ `NullReferenceException` from the parser. Full IRIs parse** | Observed |
 
 ## 6. The findings
 
@@ -3452,27 +3452,27 @@ A parsed query and a processor run before, after adding and after removing an ed
 
 **Reproduce it.** Enumerate `g.GetTriplesWithPredicate(p)` and assert a triple with that predicate inside the loop.
 
-### TSD-122. dotNetRDF's parser throws `NullReferenceException` for an `EXISTS` inside a `BIND` expression whose pattern uses a prefixed name
+### TSD-122. dotNetRDF's parser throws `NullReferenceException` for an `EXISTS` inside a `BIND` expression when an expression inside it uses a prefixed name
 
-**Evidence:** Observed on dotNetRdf.Core 3.5.2 by a scratch probe of 2026-12-05 that is not kept in a repository, with the reproduction below as the evidence. Not specified. The cause is not read from source.
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on 2026-12-05, first by a scratch probe and then by tests in `tests/Obrys.Store.Tests` of the public repository hyperthunk/obrys at commit `21b8d25`, which corrected the first reproduction recorded here. Not specified. The cause is not read from source.
 
-**Context.** Found while writing a compiled decision as an `IF(EXISTS …)` in a `BIND`. The pattern inside the `EXISTS` used prefixes declared by the query. TSD-102 records that an `EXISTS` inside an expression is parsed with a fresh context, to which no factory of the parser is given, and that a nested one is refused with "no Query Parser to call into". It does not record this exception, and the cause may be the same, which is a hypothesis.
+**Context.** Found while writing a compiled decision as an `IF(EXISTS …)` in a `BIND`. A `FILTER` inside the `EXISTS` used a prefix declared by the query. TSD-102 records that an `EXISTS` inside an expression is parsed with a fresh context, to which no factory of the parser is given, and that a nested one is refused with "no Query Parser to call into". It does not record this exception, and the cause may be the same, which is a hypothesis.
 
 **What the store does.** The data is `ex:q1 ex:cand ex:top . ex:eng skos:broader ex:top .`.
 
 ```sparql
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX ex: <http://example.org/>
-SELECT ?q ?d WHERE { ?q ex:cand ?c . BIND(IF(EXISTS { ?t skos:broader+ ?c }, "above", "no") AS ?d) }
+SELECT ?q ?d WHERE { ?q ex:cand ?c . BIND(IF(EXISTS { ?c skos:broader+ ?t FILTER(?t != ex:none) }, "above", "no") AS ?d) }
 ```
 
-`SparqlQueryParser.ParseFromString` throws `System.NullReferenceException`, not an `RdfParseException`, in `TryParseBindAssignment` and then `TryParseExpression`. With `<http://www.w3.org/2004/02/skos/core#broader>` written in full inside the `EXISTS` the query parses. The same `EXISTS` with prefixed names as `FILTER EXISTS { … }` at pattern level parses and evaluates correctly.
+`SparqlQueryParser.ParseFromString` throws `System.NullReferenceException`, not an `RdfParseException`, in `TryParseBindAssignment` and then `TryParseExpression`. The prefixed name that matters is the one in the expression, here `ex:none` in the `FILTER`. A prefixed name in a triple pattern of the same `EXISTS`, such as `skos:broader`, parses, so `BIND(IF(EXISTS { ?t skos:broader+ ?c }, …))` is accepted, which the first version of this entry had wrong. With every IRI inside the `EXISTS` written in full the query parses and gives the right rows. The same `EXISTS` with prefixed names as `FILTER EXISTS { … }` at pattern level parses and evaluates correctly. An update's `WHERE` behaves as the query does.
 
 **Why.** No cause is recorded.
 
 **What it means for a project.** A generator writes full IRIs inside any `EXISTS` that sits in an expression, and a caller catches more than `RdfParseException` from the parser.
 
-**Reproduce it.** Parse the query above with the data's prefixes declared, then with the IRI of `skos:broader` written in full inside the `EXISTS`.
+**Reproduce it.** Parse the query above, then with `ex:none` written as `<http://example.org/none>`, then with the `FILTER` removed.
 
 ## 7. Corrections, and what they taught us
 
