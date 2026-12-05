@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-122 (TSD-122 by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-123 (TSD-122 first by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -270,7 +270,7 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-110](#tsd-110-dotnetrdf-leaves-a-bindifbound-after-an-optional-unbound-when-the-parsers-optimisation-is-off) | `BIND(IF(BOUND(?t), …))` after an `OPTIONAL` | `?c` bound | not tested | not tested. **dotNetRDF 3.5.2: ✘ unbound with `QueryOptimisation` false** | Observed, Documented |
 | [TSD-111](#tsd-111-dotnetrdf-prints-a-grouped-path-as-another-path) | the text printed for a grouped path | the same path | not tested | not tested. **dotNetRDF 3.5.2: ✘ `ToString()` loses the group and the inverse of a negated set, and prints `**`** | Observed, Documented |
 | [TSD-112](#tsd-112-dotnetrdf-returns-one-row-with-the-variable-unbound-for--with-a-constant-end-when-nothing-matches-so-exists-and-not-exists-are-wrong) | `?o skos:broader+ ex:a` and `ex:a ^skos:broader+ ?o` where nothing matches, inside `EXISTS` | no row | not tested | not tested. **dotNetRDF 3.5.2: ✘ one row with `?o` unbound, so `EXISTS` and `NOT EXISTS` are wrong** | Observed, Documented |
-| [TSD-113](#tsd-113-which-sparql-11-path-forms-and-positions-dotnetrdf-evaluated-as-the-specification-says) | the path forms and positions that passed | the path semantics | not tested | not tested. **dotNetRDF 3.5.2: `^p`, `p/p` and `ex:type/p*` passed in every position. 752 of 886 cases passed** | Observed |
+| [TSD-113](#tsd-113-which-sparql-11-path-forms-and-positions-dotnetrdf-evaluated-as-the-specification-says) | the path forms and positions that passed | the path semantics | not tested | not tested. **dotNetRDF 3.5.2: `^p`, `p/p` and `ex:type/p*` passed in every position. 737 of 886 cases passed, corrected from 752** | Observed |
 | [TSD-114](#tsd-114-dotnetrdfs-graph-api-and-its-sparql-engine-use-the-same-indexes-and-removing-the-pair-indexes-slows-both) | the graph API and SPARQL, and the pair indexes | not specified | not tested | not tested. **dotNetRDF 3.5.2: the same indexes serve both. Without the pair indexes both slow down, about 90 and 26 times on one question** | Observed, Source |
 | [TSD-115](#tsd-115-dotnetrdfs-skos-reasoner-keeps-one-parent-for-a-concept-so-on-a-diamond-the-first-triple-asserted-decides-which-is-copied) | the SKOS reasoner on a diamond | not applicable | not tested | not tested. **dotNetRDF 3.5.2: the first parent stored is the only one copied** | Observed, Source |
 | [TSD-116](#tsd-116-dotnetrdfs-skos-reasoner-copies-match-links-up-the-hierarchy-and-does-not-infer-the-closure-of-skosbroader) | the SKOS reasoner and match links | not applicable | not tested | not tested. **dotNetRDF 3.5.2: `skos:exactMatch` and `skos:broadMatch` are copied up the hierarchy** | Observed, Source |
@@ -279,7 +279,8 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-119](#tsd-119-dotnetrdfs-dataset-without-a-union-default-graph-sees-only-the-default-graph-and-a-lookup-on-one-graph-sees-that-graph-alone) | a dataset without a union default graph, and a lookup on one graph | not specified | not tested | not tested. **dotNetRDF 3.5.2: sees the default graph or that graph alone** | Observed, Source |
 | [TSD-120](#tsd-120-dotnetrdf-compares-a-literal-by-lexical-form-in-strict-mode-and-by-value-in-loose-mode-and-under-loose-the-index-disagrees-with-equals) | a literal under `Strict` and `Loose` equality | not specified | not tested | not tested. **dotNetRDF 3.5.2: lexical under `Strict`, by value under `Loose`, and the index disagrees with `Equals` under `Loose`** | Observed, Source |
 | [TSD-121](#tsd-121-dotnetrdf-throws-when-a-triple-is-asserted-while-a-lookup-of-the-graph-is-enumerated) | asserting a triple while a lookup is enumerated | not specified | not tested | not tested. **dotNetRDF 3.5.2: `InvalidOperationException`. Retracting threw nothing** | Observed |
-| [TSD-122](#tsd-122-dotnetrdfs-parser-throws-nullreferenceexception-for-an-exists-inside-a-bind-expression-when-an-expression-inside-it-uses-a-prefixed-name) | `BIND(IF(EXISTS { … FILTER(?t != ex:none) }, …))`, a prefixed name in an expression inside the `EXISTS` | parses | not tested | not tested. **dotNetRDF 3.5.2: ✘ `NullReferenceException` from the parser. Full IRIs parse** | Observed |
+| [TSD-122](#tsd-122-dotnetrdfs-parser-throws-nullreferenceexception-for-an-exists-inside-an-expression-when-an-expression-inside-it-uses-a-prefixed-name) | `BIND(IF(EXISTS { … FILTER(?t != ex:none) }, …))` or `FILTER(EXISTS { … })`, a prefixed name in an expression inside the `EXISTS` | parses | not tested | not tested. **dotNetRDF 3.5.2: ✘ `NullReferenceException` from the parser. Full IRIs parse** | Observed |
+| [TSD-123](#tsd-123-dotnetrdf-gives-exists-the-wrong-answer-for-a-solution-that-leaves-one-of-its-variables-unbound-and-the-answer-depends-on-the-other-solutions) | `IF(EXISTS { ?u ex:p ?t }, …)` for a solution that leaves `?t` unbound, after an `OPTIONAL` | each solution substituted on its own | not tested | not tested. **dotNetRDF 3.5.2: ✘ wrong for that solution, and right only when another solution binds `?t` to a term the pattern reaches** | Observed, Documented |
 
 ## 6. The findings
 
@@ -3184,7 +3185,9 @@ A full stop after the `OPTIONAL` and a group of its own around the `OPTIONAL` ga
 
 **Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/graph-api-versus-sparql/` of the public repository hyperthunk/obrys at commit `95e2861`. The data and queries below are `Repro.cs` of that spike, run in the four modes of TSD-104, with the same result in all four. Documented, since SPARQL 1.1 section 18.4 gives `?o skos:broader+ ex:a` no solution when nothing leads to `ex:a`. Source not read.
 
-**Context.** Found while comparing the graph API with SPARQL on hierarchy walks. It accounts for 110 of the 186 descendant cases and 145 of the 186 `skos:narrower` ancestor cases that failed when the plain `+` form was used. The property path spike did not report it and we have not checked why.
+**Context.** Found while comparing the graph API with SPARQL on hierarchy walks. It accounts for 110 of the 186 descendant cases and 145 of the 186 `skos:narrower` ancestor cases that failed when the plain `+` form was used. The property path spike did not report it at first because its harness gave no row and one row with nothing bound the same key (§7.10).
+
+**Note, 2026-12-05.** Re-run with a strict comparison on macOS arm64, the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `4f12aa8`, shows the fault in three cases of its matrix, `?s skos:broader+ ex:Postgres`, `?s skos:broader+ ex:a09` and `?s skos:broader+ ex:Nowhere`, in all four modes, and its reproduction N1 adds `ASK { ?s ex:p+ ex:a }`, true where false is due. On that reproduction's data, `ex:a ex:p ex:b . ex:b ex:p ex:c .`, `SELECT ?x WHERE { VALUES ?x { ex:q } FILTER NOT EXISTS { ?s ex:p+ ex:a } }` gave `ex:q` and `SELECT ?x WHERE { VALUES ?x { ex:a ex:c } FILTER EXISTS { ?s ex:p+ ?x } }` gave `ex:c`, both right, where `ASK { FILTER NOT EXISTS { ?o skos:broader+ ex:a } }` above is wrong. We have not found what separates the two (TSD-Q41). The rewrites `?s ex:p/ex:p* ex:a` with `DISTINCT`, also inside `FILTER EXISTS`, and `?s ex:p+ ?o . FILTER(?o = ex:a)` gave no row.
 
 **What the store does.** The data is `ex:a skos:broader ex:b . ex:b skos:broader ex:c .`.
 
@@ -3204,11 +3207,11 @@ A later probe of 2026-12-05 on dotNetRdf.Core 3.5.2, not kept in a repository, f
 
 **What it means for a project.** A project never puts `+` with a constant end, or `^p+` with a constant start, inside `EXISTS` or `NOT EXISTS`. It writes one step and then `*`, `?o skos:broader/skos:broader* ex:a`, which also avoids TSD-104. A form with the constant bound by `VALUES` or by the outer pattern and a `FILTER … IN` is not affected as measured.
 
-**Reproduce it.** Load the data above and run each query. Or run `DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 mise exec dotnet@10.0 -- dotnet run --project spikes/graph-api-versus-sparql -c Release` from the root of hyperthunk/obrys at `95e2861` and read the reproduction of the inverse one-or-more path.
+**Reproduce it.** Load the data above and run each query. Or run `DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 mise exec dotnet@10.0 -- dotnet run --project spikes/graph-api-versus-sparql -c Release` from the root of hyperthunk/obrys at `95e2861` and read the reproduction of the inverse one-or-more path. Or run `dotnet run --project spikes/property-paths-skos-hierarchy -c Release` at `4f12aa8` and read reproduction N1.
 
 ### TSD-113. Which SPARQL 1.1 path forms and positions dotNetRDF evaluated as the specification says
 
-**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. 886 cases, 770 in a matrix of 11 forms in 13 columns and 116 written by hand. Each case has an expected result derived from hand-written closure tables that a self test checks against a walk of the edge lists, and the engine is never asked for an expected value. The `default` mode passed 752 and failed 134, and every one of the 134 is explained by TSD-104 to TSD-108 and TSD-90.
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on Linux, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `fdf2f69`, run in four modes of one parser and processor, `default`, `no-query-opt` (the parser's `QueryOptimisation` false), `no-algebra-opt` (the processor's `AlgebraOptimisation` false) and `both-off`. No other engine was run and the library source was not read for this finding. 886 cases, 770 in a matrix of 11 forms in 13 columns and 116 written by hand. Each case has an expected result derived from hand-written closure tables that a self test checks against a walk of the edge lists, and the engine is never asked for an expected value. Corrected 2026-12-05. Re-run on macOS arm64 at commit `4f12aa8` with a comparison that tells no row from one row with nothing bound, the `default` mode passed 737 and failed 149, `no-query-opt` passed 741, `no-algebra-opt` 738 and `both-off` 744, and every one of the 149 is explained by TSD-104 to TSD-108, TSD-90 and TSD-112. The first run passed 752 in `default`, because its comparison let no row and one row with nothing bound pass for each other (§7.10).
 
 **Context.** A project needs to know what it may rely on and not only what departs.
 
@@ -3217,18 +3220,18 @@ A later probe of 2026-12-05 on dotNetRdf.Core 3.5.2, not kept in a repository, f
 | Form | Path | Passed |
 |---|---|---|
 | F1 | `skos:broader*` | 60 |
-| F2 | `skos:broader+` | 52 (TSD-104) |
+| F2 | `skos:broader+` | 47 (TSD-104, TSD-112) |
 | F3 | `skos:broader?` | 59 (TSD-106, TSD-108) |
 | F4 | `^skos:narrower` | 70 |
 | F5 | `(skos:broader\|^skos:narrower)*` | 60 |
 | F6 | `skos:broader/skos:broader` | 70 |
 | F7 | `(skos:broader\|skos:broadMatch\|skos:exactMatch)*` | 60 |
 | F8 | `^skos:broader*` | 62 |
-| F9 | `!(rdf:type)` | 27 (TSD-105) |
+| F9 | `!(rdf:type)` | 17 (TSD-105) |
 | F10 | `ex:type/skos:broader*` | 70 |
 | F11 | `(skos:broader\|^skos:narrower)` | 64 (TSD-108) |
 
-The positions are both ends variables, the start bound by `VALUES`, a constant start, a constant end, both ends constants as `SELECT *`, as `COUNT(*)` and as `ASK`, a term in no triple, the start or the end bound by a pattern before or after the path, and `INSERT … WHERE` run through `LeviathanUpdateProcessor` with both ends variables and with a constant at either end. `^skos:narrower`, `skos:broader/skos:broader` and `ex:type/skos:broader*` passed in every position. `*` forms passed everywhere except the `count` column (TSD-107) and the `VALUES` column (TSD-106), and the table shows 9 of 10 in the `zero` column for them, which we have not explained. The cases written by hand passed in these groups.
+The positions are both ends variables, the start bound by `VALUES`, a constant start, a constant end, both ends constants as `SELECT *`, as `COUNT(*)` and as `ASK`, a term in no triple, the start or the end bound by a pattern before or after the path, and `INSERT … WHERE` run through `LeviathanUpdateProcessor` with both ends variables and with a constant at either end. `^skos:narrower`, `skos:broader/skos:broader` and `ex:type/skos:broader*` passed in every position. `*` forms passed everywhere except the `count` column (TSD-107) and the `VALUES` column (TSD-106), and 9 of 10 in the `zero` column, where the failure is `COUNT(*)` over `ex:Nowhere` with itself (TSD-107). The strict comparison changed the verdict of 15 cases, each from pass to fail in all four modes and none the other way. Three are F2 with a constant end that nothing reaches (TSD-112), two are F2 with both ends the node of the cycle or the self-loop, where one empty solution is due and none came (TSD-104), and ten are F9 with both ends constants and no triple between them, where one empty solution came (TSD-105). No expected value changed. The cases written by hand passed in these groups, with the same counts as the first run.
 
 | Group | Cases passed | What it shows |
 |---|---|---|
@@ -3250,9 +3253,9 @@ Timings are observations of one run, the median of 5 after one warm-up, on a gen
 
 **Why.** Not applicable, since this finding records agreement.
 
-**What it means for a project.** A compiled query may use the three forms that passed everywhere, and the `*` forms where TSD-106 and TSD-107 are avoided. Nothing was tested with `SERVICE`, inference, `CONSTRUCT` or `DESCRIBE` with a path, `DELETE … INSERT` with `USING`, `GRAPH` with the graph variable bound by an earlier pattern, blank nodes or literals as path nodes, a graph large enough to separate the forms by cost, concurrent use, or the other algebra optimisers one at a time.
+**What it means for a project.** A compiled query may use the three forms that passed everywhere, and the `*` forms where TSD-106 and TSD-107 are avoided. The spike's reproduction L1 ran the forms of a compiled hierarchical decision on small data. `EXISTS { ?candidate <p>* ?target . FILTER (?target IN (…)) }` and the same with `+` gave the right rows in `default` with the candidate bound by an outer pattern, as did a sequence of a forward and an inverse step and `a/rdfs:subClassOf*`. `EXISTS { ?target <p>+ ?candidate . FILTER (?target IN (…)) }` was wrong where the relation has a cycle (TSD-104) and for a solution that leaves `?candidate` unbound (TSD-123). Nothing was tested with `SERVICE`, inference, `CONSTRUCT` or `DESCRIBE` with a path, `DELETE … INSERT` with `USING`, `GRAPH` with the graph variable bound by an earlier pattern, blank nodes or literals as path nodes, a graph large enough to separate the forms by cost, concurrent use, or the other algebra optimisers one at a time.
 
-**Reproduce it.** Run `dotnet run --project spikes/property-paths-skos-hierarchy` from the root of hyperthunk/obrys at `fdf2f69` and read the table of path forms by position.
+**Reproduce it.** Run `dotnet run --project spikes/property-paths-skos-hierarchy -c Release` from the root of hyperthunk/obrys at `4f12aa8` and read the table of path forms by position and the verdicts the strict comparison changed. At `fdf2f69` it gives the first run's figures.
 
 ### TSD-114. dotNetRDF's graph API and its SPARQL engine use the same indexes, and removing the pair indexes slows both
 
@@ -3452,7 +3455,7 @@ A parsed query and a processor run before, after adding and after removing an ed
 
 **Reproduce it.** Enumerate `g.GetTriplesWithPredicate(p)` and assert a triple with that predicate inside the loop.
 
-### TSD-122. dotNetRDF's parser throws `NullReferenceException` for an `EXISTS` inside a `BIND` expression when an expression inside it uses a prefixed name
+### TSD-122. dotNetRDF's parser throws `NullReferenceException` for an `EXISTS` inside an expression when an expression inside it uses a prefixed name
 
 **Evidence:** Observed on dotNetRdf.Core 3.5.2 on 2026-12-05, first by a scratch probe and then by tests in `tests/Obrys.Store.Tests` of the public repository hyperthunk/obrys at commit `21b8d25`, which corrected the first reproduction recorded here. Not specified. The cause is not read from source.
 
@@ -3472,7 +3475,32 @@ SELECT ?q ?d WHERE { ?q ex:cand ?c . BIND(IF(EXISTS { ?c skos:broader+ ?t FILTER
 
 **What it means for a project.** A generator writes full IRIs inside any `EXISTS` that sits in an expression, and a caller catches more than `RdfParseException` from the parser.
 
+**Note, 2026-12-05.** The heading named a `BIND`. The spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `4f12aa8` found the same exception for `SELECT ?t WHERE { VALUES ?t { ex:d } FILTER(EXISTS { ?t ex:p ?u FILTER(?u = ex:top) }) }`, where the `EXISTS` is a function in a `FILTER` expression (reproduction L1.8, all four modes), so the heading now names any expression (§7.11). `FILTER EXISTS { … }` at the level of the pattern, with the same prefixed name, parses and runs.
+
 **Reproduce it.** Parse the query above, then with `ex:none` written as `<http://example.org/none>`, then with the `FILTER` removed.
+
+### TSD-123. dotNetRDF gives `EXISTS` the wrong answer for a solution that leaves one of its variables unbound, and the answer depends on the other solutions
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404) on macOS arm64, on 2026-12-05, by the spike `spikes/property-paths-skos-hierarchy/` of the public repository hyperthunk/obrys at commit `4f12aa8`, reproduction N2 of `Repro.cs`, run in the four modes of TSD-104. Documented, since SPARQL 1.1 section 18.6 substitutes each solution into the pattern of `EXISTS` on its own, so a variable the solution leaves unbound stays a variable and may match any term. Source not read. Not about property paths.
+
+**Context.** Found while running the forms of a compiled hierarchical decision on small data (TSD-113). An asset with no type gave "no" for `IF(EXISTS { ?u <p>+ ?t FILTER(?u IN (…)) }, "yes", "no")`, and "yes" once another asset typed by a node the pattern reaches was added to the data.
+
+**What the store does.** The data is `ex:y a ex:Asset . ex:y ex:type ex:o . ex:z a ex:Asset . ex:x a ex:Asset . ex:x ex:type ex:o2 . ex:o ex:p ex:o2 .`. `ex:z` leaves `?t` unbound, and the only `ex:p` triple ends at `ex:o2`.
+
+| Query | Expected | dotNetRDF 3.5.2, `default` |
+|---|---|---|
+| `SELECT ?a ?r WHERE { ?a a ex:Asset FILTER(?a != ex:x) OPTIONAL { ?a ex:type ?t } BIND(IF(EXISTS { ?u ex:p ?t }, "yes", "no") AS ?r) }` | `ex:y` "no", `ex:z` "yes" | `ex:y` "no", `ex:z` "no" |
+| the same without `FILTER(?a != ex:x)` | `ex:y` "no", `ex:z` "yes", `ex:x` "yes" | as expected |
+| the first with `EXISTS { ?u ex:p+ ?t FILTER(?u IN (<http://example.org/ns#o>)) }` | `ex:y` "no", `ex:z` "yes" | `ex:y` "no", `ex:z` "no" |
+| `SELECT ?a WHERE { ?a a ex:Asset FILTER(?a != ex:x) OPTIONAL { ?a ex:type ?t } FILTER EXISTS { ?u ex:p ?t } }` | `ex:z` | no row, in all four modes |
+
+The answer for `ex:z` is wrong when no other solution binds `?t` to `ex:o2` and right when `ex:x` does. The solutions that bind the variable got the right answer in every case we ran. In a `BIND` the fault shows in `default` and `no-algebra-opt`, and `no-query-opt` leaves the `BIND` unbound (TSD-110). A reduction that gives the solutions by `VALUES` shows nothing about this, since a `BIND` after a `VALUES` block does not see its variables (TSD-85).
+
+**Why.** No cause is recorded. Our hypothesis, which fits every case we ran, is that the engine matches the unbound variable only against the values the other solutions give it.
+
+**What it means for a project.** A generated query keeps a solution that leaves a variable unbound from reaching an `EXISTS` that names it, by a guard in the expression, `IF(!BOUND(?t), "Undetermined", IF(EXISTS { … }, …))`, which gave the right rows in `default` (reproduction N2.R1), or by a count of candidates that selects another branch. We did not test a guard for `FILTER EXISTS` at the level of the pattern.
+
+**Reproduce it.** Load the data above and run each query. Or run `dotnet run --project spikes/property-paths-skos-hierarchy -c Release` from the root of hyperthunk/obrys at `4f12aa8` and read reproduction N2.
 
 ## 7. Corrections, and what they taught us
 
@@ -3531,6 +3559,18 @@ TSD-84 first said that dotNetRDF skips a row whose value is an error in `SUM`, `
 
 What we take from it. A finding in a field the record already covers is read against the entries that cover it before it is written, and a section number is read where it is cited. One section number for four aggregates is a sign that the text was not read for each.
 
+### 7.10 TSD-113 counted a result of one empty row as no row
+
+TSD-113 first said that 752 of 886 cases passed. The spike's harness compared two results by their rows joined into one string, and a row with nothing bound prints as an empty string, so a result of no row and a result of one row with nothing bound had the same key. A case that expected no row passed when the engine gave one unbound row, which is TSD-112, and a case with both ends constants could not tell no solution from one. Another spike found TSD-112 first, and the property path spike was then re-run with a key that leads with the number of rows and prefixes each row with its length, and with a self test that requires the two results to differ. 15 verdicts changed, each from pass to fail, and 737 passed. No expected value changed, since every expectation already listed its rows.
+
+What we take from it. A comparison is a check like any other and is shown once to fail, here by a self test with the two results it must tell apart. Where a result can be empty or hold empty rows, the count of rows is part of the result.
+
+### 7.11 TSD-122 named the BIND and not the expression
+
+TSD-122's heading said an `EXISTS` inside a `BIND` expression. The property path spike found the same exception for `FILTER(EXISTS { … })`, an `EXISTS` used as a function in a filter expression, while `FILTER EXISTS { … }` at the level of the pattern parses. The fault belongs to an `EXISTS` parsed inside an expression, which TSD-102 records as parsed with a fresh context, and the `BIND` was the place it was first met. The heading and its link changed with this.
+
+What we take from it. As in §7.8, a departure found in one place is a claim about a class, and the class here is where the parser reads an `EXISTS`, not the clause that held it.
+
 ## 8. Open questions
 
 | # | Question | Why it matters | Next step | Answered by |
@@ -3564,3 +3604,4 @@ What we take from it. A finding in a field the record already covers is read aga
 | TSD-Q38 | why dotNetRDF 3.5.2 leaves the optional part unbound when the filter of an `OPTIONAL` is an `EXISTS` over a pattern that names a variable the optional part does not bind (TSD-94), and whether the exception the source suggests is the cause | a generated optional part must avoid the forms until the cause is known | catch the exception in `BaseMultiset.EvalLeftJoin` with a debugger or a patched build and read it |  |
 | TSD-Q39 | why dotNetRDF 3.5.2 takes 24 to 36 ms for `?a ex:type/skos:broader* K` when the subtree is small or the answer empty, and 25 seconds with no index, where the inverse form and the graph walk were far faster (TSD-114) | the form is the natural one for a compiled query and the cost is the same for any answer | profile the engine on the form and read the path code the spike did not read |  |
 | TSD-Q40 | how dotNetRDF 3.5.2 behaves with one writer asserting while readers walk or query the same graph or dataset | TSD-121 and the thread counts cover readers only, so a store with writers is not yet supported by a finding | run readers beside a writer on an in-memory dataset and compare each answer with a snapshot |  |
+| TSD-Q41 | why dotNetRDF 3.5.2 gives the right answer for `FILTER NOT EXISTS { ?s ex:p+ ex:a }` after a `VALUES` row, where nothing leads to `ex:a`, and the wrong one for `ASK { FILTER NOT EXISTS { ?o skos:broader+ ex:a } }` (TSD-112's note) | a project cannot yet say which uses of `+` with a constant end inside `EXISTS` are safe, so it avoids all of them | reduce the two forms towards each other, one change at a time |  |
