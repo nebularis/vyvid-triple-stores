@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -249,6 +249,8 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-89](#tsd-89-dotnetrdf-refuses-a-bind-over-an-unbound-variable-when-a-later-pattern-uses-the-variable-the-bind-introduces) | `BIND(COALESCE(?x, "2") AS ?g)` followed by a pattern that uses `?g` | accepted, one row | ✔ one row | ✔ one row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ an error, that it cannot create an `Extend`, or that the variable has been used before** | Observed, Documented |
 | [TSD-90](#tsd-90-dotnetrdf-matches-a-node-after-an-earlier-step-of-a-sequence-path-of-three-steps-or-more-that-ends-in-an-optional-step-when-the-object-is-bound) | `<urn:n6> <urn:a>/<urn:b>/<urn:c>? ?o` with `?o` bound to `<urn:n7>` by `VALUES` or `FILTER` | no row, since `n7` is one step in | ✔ no row | ✔ no row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a row for `n7` and for `n6`, and `FILTER NOT EXISTS` over the path returns nothing** | Observed, Documented |
 | [TSD-91](#tsd-91-dotnetrdf-adds-no-solution-for-an-empty-group-that-is-a-branch-of-a-union-when-the-other-branch-has-solutions) | `{ ?x <urn:q> ?z } UNION { }` joined with a pattern, and `{ } UNION { }` counted | the empty group has one solution, so two rows and a count of 2 | ✔ two rows | ✔ two rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row, and a count of 0** | Observed, Documented |
+| [TSD-92](#tsd-92-a-group-of-constant-tests-in-the-where-of-an-update-adds-no-measurable-time-on-oxigraph-and-jena) | a group of constant tests, with and without a constant `BIND`, at the top of an update's `WHERE` | not specified | not tested | within 2 per cent of no group, either way (0.5.13). Jena 5.1.0 the same | Observed |
+| [TSD-93](#tsd-93-on-oxigraph-a-filter-not-exists-at-the-top-of-a-group-that-also-holds-a-large-union-adds-3-to-5-per-cent-to-an-update-and-none-in-a-group-of-its-own) | a `FILTER NOT EXISTS` at the top of a group beside a large `UNION`, against the same filter in a `GRAPH` block or a group of its own | the same result (scope) | not tested | 3 to 5 per cent slower at the top (0.5.13). Jena not tested | Observed |
 
 ## 6. The findings
 
@@ -2498,6 +2500,62 @@ SELECT ?s ?x WHERE { ?s <urn:p> "2" { ?x <urn:q> ?z } UNION { } }
 **What it means for a project.** A generated union does not rely on an empty branch for the case where nothing matched, on dotNetRDF. It states that case as a branch with a `BIND` or a `VALUES` row. A test suite that runs generated queries on dotNetRDF can list the tests this fails under this number.
 
 **Reproduce it.** Run each query above on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, over a dataset in which one subject has `<urn:p> "2"`, and count the rows.
+
+### TSD-92. A group of constant tests in the `WHERE` of an update adds no measurable time on Oxigraph and Jena
+
+**Evidence:** Observed on Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 in memory, Python 3.14.7 on an arm64 macOS machine with 8 logical cores, 2026-12-05, on the named-graph replaces that nebularis/lattice generates at `e6ca24b4`. Not specified, since the cost is the evaluator's.
+
+**Context.** A generated update holds its guards as one group at the top of its `WHERE`, a `FILTER` over tests of the parameters. TSD-81 gives that group a `BIND` of a constant so that dotNetRDF reads it, and we needed to know what the group and the `BIND` cost elsewhere.
+
+**What the store does.** One replace of a graph of M triples with no guard group, with a group that holds one `FILTER` of four constant tests, and with the same group led by `BIND("1"^^xsd:integer AS ?guardAnchor)`. The best of 7 runs in milliseconds, the three texts interleaved.
+
+| Store | Replace | M | No group | `FILTER` | `BIND` and `FILTER` |
+|---|---|---|---|---|---|
+| Oxigraph | whole state in the template | 100 | 5.50 | 5.55 | 5.54 |
+| Oxigraph | whole state in the template | 300 | 45.20 | 44.40 | 45.99 |
+| Oxigraph | whole state in the template | 1,000 | 476.76 | 474.89 | 481.91 |
+| Oxigraph | a delta of one triple | 3,000 | 0.16 | 0.18 | 0.19 |
+| Jena | whole state in the template | 100 | 55.04 | 55.05 | 55.31 |
+| Jena | whole state in the template | 300 | 447.38 | 447.14 | 448.35 |
+| Jena | whole state in the template | 1,000 | 5,342.68 | 5,417.51 | 5,380.13 |
+| Jena | a delta of one triple | 3,000 | 1.24 | 1.34 | 1.36 |
+
+Each text with a group is within 2 per cent of the text with none on the whole-state replace, and they move both ways. On the delta replace the group reads 0.02 to 0.12 ms higher, which is the resolution of the measurement.
+
+**Why.** Our reading is that a group with no pattern over the store has one solution, so its tests run once whatever the update writes, as a hypothesis.
+
+**What it means for a project.** A guard group of constant tests is free at these sizes on both stores, with or without a constant `BIND`, so the form a third engine needs can be chosen for that engine alone. A guard that reads the store is another matter (TSD-93). The replace of an aggregate owned through a property was not timed.
+
+**Reproduce it.** Render a generated replace with no guards, add each group as the first element of its `WHERE`, and time each text on a fresh store after one create, interleaved.
+
+### TSD-93. On Oxigraph a `FILTER NOT EXISTS` at the top of a group that also holds a large `UNION` adds 3 to 5 per cent to an update, and none in a group of its own
+
+**Evidence:** Observed on Oxigraph 0.5.13 through `pyoxigraph`, Python 3.14.7 on an arm64 macOS machine with 8 logical cores, 2026-12-05, on the rows replaces that nebularis/lattice generates at `e6ca24b4` and at its parent, whose texts differ by the place of one filter. Not specified, since the scope of a filter is its group (SPARQL 1.1, 5.2.2) and the cost is the evaluator's. Source not read. Jena, rdflib and dotNetRDF not timed.
+
+**Context.** TSD-81 moves a `FILTER NOT EXISTS` out of a `GRAPH` block to the top of the `WHERE`, which changes no result on any store. The same `WHERE` holds a union whose branches carry a payload as `VALUES` rows, about three solutions for each triple of the graph replaced.
+
+**What the store does.** One replace of M triples, checked after each run, with the filter inside the `GRAPH` block that binds its variables (before) and at the top of the `WHERE` beside the union (after). A second filter of the same kind stands at the top in both. The median of the best of three replaces in milliseconds, 40 rounds to 1,000 triples, 30 at 3,000 and 12 at 10,000, the texts in rotated order, and the median of the paired differences as a share.
+
+| Aggregate | M | Before | After | Difference | Two copies of the text before |
+|---|---|---|---|---|---|
+| a named graph | 100 | 2.36 | 2.45 | +3.9% | +0.1% |
+| a named graph | 300 | 6.81 | 7.05 | +3.5% | 0.0% |
+| a named graph | 1,000 | 23.34 | 24.19 | +3.7% | +0.1% |
+| a named graph | 3,000 | 70.01 | 72.72 | +4.6% | +1.1% |
+| a named graph | 10,000 | 233.80 | 242.55 | +3.7% | +0.1% |
+| owned through a property | 100 | 2.68 | 2.79 | +4.1% | 0.0% |
+| owned through a property | 300 | 7.65 | 7.94 | +3.9% | 0.0% |
+| owned through a property | 1,000 | 25.92 | 26.88 | +3.6% | +0.1% |
+| owned through a property | 3,000 | 79.43 | 82.17 | +3.0% | -0.2% |
+| owned through a property | 10,000 | 269.35 | 276.27 | +3.3% | -1.2% |
+
+The text after was slower in at least 38 of 40, 26 of 30 and 11 of 12 rounds, and the 95 per cent interval of each difference excludes zero. With the moved filter taken out, the text after took the time of the text before, within 0.4 per cent at 300 and 3,000 triples, over 25 and 20 rounds. With both filters and the pattern that binds their variables in a group of their own before the union, it took 2.7 to 3.5 per cent less than the text before at those sizes, faster in 44 of 45 rounds for each aggregate.
+
+**Why.** The cost grows with the union's solutions and goes when the filter leaves the union's group, so our reading is that Oxigraph tests a filter at the top of a group against each solution of the group and does not move it ahead of a union, as a hypothesis. TSD-27 measured the same order of difference for a plain filter in a query.
+
+**What it means for a project.** A guard that reads the store, written at the top of a group beside a pattern with many solutions, is paid for once a solution on Oxigraph. Where a few per cent matters, put the guards and the pattern that binds their variables in a group of their own, which is the same query when the guards read only what that group binds (TSD-27), and probe the form on every engine the project runs before relying on it.
+
+**Reproduce it.** Render the generated rows replace at both commits, fill each with the same payload, and time them on a fresh store after one create, interleaved, with a second copy of one text as the control.
 
 ## 7. Corrections, and what they taught us
 
