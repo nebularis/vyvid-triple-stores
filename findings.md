@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-100, with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82 and for TSD-94 to TSD-97. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -239,7 +239,7 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-79](#tsd-79-rdflib-evaluates-a-sub-select-with-the-outer-querys-bindings-where-sparql-evaluates-it-on-its-own) | a grouped sub-select that reuses an outer variable it does not project | evaluated on its own, the variable local to it | ✘ the outer bindings fed in | ✔ (0.5.13) | Observed, Documented |
 | [TSD-80](#tsd-80-a-later-operation-of-one-update-request-sees-what-an-earlier-one-wrote-so-a-receipt-written-first-can-gate-the-rest-on-rdflib-oxigraph-and-jena-in-memory) | a request whose first operation inserts a marker under a guard over several rows, and whose later operations each require the marker | the operations of a request take effect in the order written | ✔ every later operation applies where the guard held and none where it did not (7.6.0) | ✔ the same (0.5.13). Jena ARQ 5.1.0 in memory, and Fuseki over TDB2 by HTTP at 5.1.0 and 6.2.0: ✔ the same. Oxigraph on disk by one client: ✔ the same | Observed |
 | [TSD-81](#tsd-81-dotnetrdf-returns-the-one-empty-solution-when-a-filter-that-names-no-variable-is-in-or-beside-a-pattern-that-matches-nothing) | a filter that names no variable, such as `FILTER(true)`, `FILTER EXISTS { … }` or `FILTER NOT EXISTS { … }`, in a group joined with a pattern that matches nothing, or after a ground match and a ground failure in a block | no solution, since the identity joined with no solution is empty (`Join(Z, {})`) | ✔ no rows | ✔ no rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row with no bindings** | Observed, Documented |
-| [TSD-82](#tsd-82-dotnetrdf-returns-a-language-tagged-literal-with-no-text-for-encode_for_uri) | `ENCODE_FOR_URI("a b/c:d")` | `"a%20b%2Fc%3Ad"`, every character outside the unreserved set encoded | ✔ | ✔ (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a literal with an empty value and the language tag `a%20b/c:d`** | Observed, Documented, Source |
+| [TSD-82](#tsd-82-dotnetrdf-returns-a-language-tagged-literal-with-no-text-for-encode_for_uri) | `ENCODE_FOR_URI("a b/c:d")` | `"a%20b%2Fc%3Ad"`, every character outside the unreserved set encoded | ✔ | ✔ (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ a literal with an empty value and the language tag `a%20b/c:d`. Called by its XPath IRI, a string `a%20b/c:d`, with `/` and `:` left as they are** | Observed, Documented, Source |
 | [TSD-83](#tsd-83-dotnetrdf-evaluates-an-aggregate-inside-an-expression-once-for-each-solution-and-countdistinct-over-no-rows-has-no-row) | `SELECT (COUNT(*) + 1 AS ?n)` over two default-graph triples, and `COUNT(DISTINCT ?o)` over no rows, or over a group whose `?o` is unbound | one group, so one row. `COUNT(DISTINCT)` over no rows is 0 | ✔ one row | ✔ one row (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ two rows of 3, and `COUNT(DISTINCT)` over no rows or an unbound `?o` unbound** | Observed, Documented |
 | [TSD-84](#tsd-84-dotnetrdf-skips-a-row-whose-value-is-an-error-in-sum-and-group_concat-where-the-specification-makes-the-aggregate-an-error) | `SUM`, `MAX`, `MIN`, `GROUP_CONCAT` and `COUNT(expr)` over an expression that errors on one row of the group | `SUM` and `GROUP_CONCAT` are an error, so the result is unbound (18.5.1.3, 18.5.1.7). `COUNT(expr)` removes the row (18.5.1.2). `MAX` and `MIN` are not decided (TSD-43) | `SUM` and `GROUP_CONCAT` skip the row | `SUM` and `GROUP_CONCAT` unbound (0.5.13), as Jena 5.1.0. **dotNetRDF 3.5.2: ✘ skips the row for `SUM` and `GROUP_CONCAT`. ✔ `COUNT(expr)` counts the rest, and `Max` skips and `Min` is unbound, a reading the text allows** | Observed, Documented |
 | [TSD-85](#tsd-85-dotnetrdf-does-not-show-a-bind-the-variable-of-a-values-block-before-it) | `VALUES ?c { 7 } BIND(?c + 1 AS ?d)` | the BIND sees `?c` from the VALUES block before it, so `?d` is 8 | ✔ 8 | ✔ 8 (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ `?d` unbound** | Observed, Documented |
@@ -251,6 +251,13 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-91](#tsd-91-dotnetrdf-adds-no-solution-for-an-empty-group-that-is-a-branch-of-a-union-when-the-other-branch-has-solutions) | `{ ?x <urn:q> ?z } UNION { }` joined with a pattern, and `{ } UNION { }` counted | the empty group has one solution, so two rows and a count of 2 | ✔ two rows | ✔ two rows (0.5.13). Jena 5.1.0 ✔. **dotNetRDF 3.5.2: ✘ one row, and a count of 0** | Observed, Documented |
 | [TSD-92](#tsd-92-a-group-of-constant-tests-in-the-where-of-an-update-adds-no-measurable-time-on-oxigraph-and-jena) | a group of constant tests, with and without a constant `BIND`, at the top of an update's `WHERE` | not specified | not tested | within 2 per cent of no group, either way (0.5.13). Jena 5.1.0 the same | Observed |
 | [TSD-93](#tsd-93-on-oxigraph-a-filter-not-exists-at-the-top-of-a-group-that-also-holds-a-large-union-adds-3-to-5-per-cent-to-an-update-and-none-in-a-group-of-its-own) | a `FILTER NOT EXISTS` at the top of a group beside a large `UNION`, against the same filter in a `GRAPH` block or a group of its own | the same result (scope) | not tested | 3 to 5 per cent slower at the top (0.5.13). Jena 5.1.0: no cost at the top, and 7 to 9 per cent faster in a group of its own | Observed |
+| [TSD-94](#tsd-94-dotnetrdf-leaves-the-optional-part-unbound-when-the-filter-of-an-optional-is-an-exists-over-a-pattern-that-names-a-variable-the-optional-part-does-not-bind) | an `OPTIONAL` whose filter is an `EXISTS` over a pattern naming a variable the optional part does not bind | `?o` bound in both rows | ✔ | ✔ (0.5.13). **dotNetRDF 3.5.2: ✘ `?o` unbound in both rows** | Observed, Documented, Source |
+| [TSD-95](#tsd-95-dotnetrdf-evaluates-a-filter-inside-exists-without-the-variables-bound-outside-the-exists) | a `FILTER` inside an `EXISTS` that names a variable bound outside it | the filter sees the outer variable, as the solution is substituted into the pattern | ✔ | ✔ (0.5.13). **dotNetRDF 3.5.2: ✘ the filter fails as if the variable were unbound** | Observed, Documented, Source |
+| [TSD-96](#tsd-96-dotnetrdf-orders-strings-by-the-current-culture-in-min-and-max-and-by-code-point-in-order-by) | `MIN` and `MAX` over plain strings | code point order, so `"B"` and `"b"` over `"B" "a" "Z" "b"` | ✔ | ✔ (0.5.13). **dotNetRDF 3.5.2: ✘ `"a"` and `"Z"`, the current culture's order. Its `ORDER BY` is by code point** | Observed, Documented, Source |
+| [TSD-97](#tsd-97-dotnetrdf-evaluates-a-bind-that-is-not-the-first-after-a-pattern-without-the-variables-bound-before-it-when-query-optimisation-is-off-in-the-parser) | a `BIND` that is not the first after a pattern, with `QueryOptimisation = false` in the parser | `BIND(1 AS ?a) BIND(?a + 1 AS ?b)` gives `?b` 2 | ✔ | ✔ (0.5.13). **dotNetRDF 3.5.2: ✘ `?b` unbound with the setting off, `2` by default** | Observed, Documented, Source |
+| [TSD-98](#tsd-98-dotnetrdf-reads-group-by-having-and-order-by-from-the-query-and-not-from-the-algebra-and-builds-the-pattern-of-an-exists-with-no-optimiser-applied) | which clauses a replacement of the algebra by an optimiser reaches, and the pattern of an `EXISTS` | not specified, an extension point of dotNetRDF | not applicable | not applicable. **dotNetRDF 3.5.2: the query's `GROUP BY`, `HAVING` and `ORDER BY` are used, not the algebra's, and an `EXISTS` pattern is built with no optimiser** | Observed, Source |
+| [TSD-99](#tsd-99-dotnetrdf-applies-a-different-list-of-algebra-optimisers-to-a-query-to-the-where-of-an-update-to-a-sub-query-and-to-a-command-run-alone-and-discards-what-an-optimiser-throws) | which list of algebra optimisers reaches a query, an update's `WHERE`, a sub-query and a single command, and an optimiser that throws | not specified, an extension point of dotNetRDF | not applicable | not applicable. **dotNetRDF 3.5.2: a different list for each, and an exception from an optimiser is discarded** | Observed, Source |
+| [TSD-100](#tsd-100-dotnetrdf-shows-an-algebra-optimiser-a-bind-and-a-filter-as-patterns-in-a-bgp-or-as-extend-and-filter-nodes-by-the-optimisers-place-in-the-list) | what an algebra optimiser is shown for a `BIND` and a `FILTER` | not specified, an extension point of dotNetRDF | not applicable | not applicable. **dotNetRDF 3.5.2: patterns in a `Bgp`, or `Extend` and `Filter` nodes, by the optimiser's place in the list** | Observed, Source |
 
 ## 6. The findings
 
@@ -2297,6 +2304,23 @@ Rule 1 matters more with the group of rule 2. Where the parameter group has no `
 
 **Reproduce it.** Evaluate `ENCODE_FOR_URI("a b/c:d")` in a `SELECT` expression on dotNetRDF 3.5.2 in memory and on rdflib, Oxigraph or Jena, and read the term each returns, its value and its language tag.
 
+**Addendum, 2026-12-05, the function called by its XPath IRI, and what the empty value does in a query.** Observed on dotNetRDF 3.5.2, rdflib 7.6.0 and Oxigraph 0.5.13, by the program of TSD-94. Called by the IRI of the XPath function, the namespace `www.w3.org/2005/xpath-functions#` with `encode-for-uri` after it, as in `<IRI>(?x)`, dotNetRDF returns the plain string `"a%20b/c:d"` and not the empty literal, so its length is 9 and its language is empty. It encodes the space and leaves `/` and `:`, where the specification gives `"a%20b%2Fc%3Ad"`. rdflib returns no row for the function and Oxigraph refuses it as an unsupported custom function, so the comparison is the specification alone. The source has both forms call `Uri.EscapeUriString`, and only the keyword form builds the node with the encoded text as its language (`Query/BaseExpressionProcessor.cs`, lines 1750 to 1754 for the keyword form and 3096 to 3100 for the XPath form).
+
+The empty value then fails in places beyond the result row. Each query below ran over one subject with the label `"a b/c:d"`, and rdflib and Oxigraph agree with each other.
+
+| Query | rdflib and Oxigraph | dotNetRDF 3.5.2 |
+|---|---|---|
+| `SELECT (STRLEN(ENCODE_FOR_URI(?x)) AS ?n) ...` | `13` | a row with `?n` unbound |
+| `SELECT (STR(ENCODE_FOR_URI(?x)) AS ?n) ...` | `"a%20b%2Fc%3Ad"` | `""` |
+| `GROUP BY (ENCODE_FOR_URI(?x) AS ?g)` | one group, `"a%20b%2Fc%3Ad"` | one group, the language-tagged literal |
+| `GROUP BY (STRLEN(ENCODE_FOR_URI(?x)) AS ?g)` and `GROUP BY (UCASE(ENCODE_FOR_URI(?x)) AS ?g)` | one group each, `13` and `"A%20B%2FC%3AD"` | `NullReferenceException` |
+| `GROUP BY (CONCAT(ENCODE_FOR_URI(?x), "!") AS ?g)` | `"a%20b%2Fc%3Ad!"` | `"!"` |
+| `GROUP BY (STR(ENCODE_FOR_URI(?x)) AS ?g)` | `"a%20b%2Fc%3Ad"` | `""` |
+| `HAVING (ENCODE_FOR_URI(MIN(?x)) = "a%20b%2Fc%3Ad")` | one row | no row |
+| `INSERT { ?s <urn:out> ?e } WHERE { ?s <urn:lbl> ?x . BIND(ENCODE_FOR_URI(?x) AS ?e) }`, and the same through a sub-select | inserts `"a%20b%2Fc%3Ad"` | `ArgumentException`, the language specifier `a%20b/c:d` does not conform to the Turtle 1.1 grammar |
+
+`GROUP BY ENCODE_FOR_URI(?x)` with no `AS` and `ORDER BY ENCODE_FOR_URI(?x)` agree with the others. `GROUP BY (STRLEN(<XPath IRI>(?x)) AS ?g)` does not fail, since the XPath form has a value. A project that corrects the keyword form by rewriting the query has to reach each of these places, and TSD-98 says which of them an algebra optimiser cannot reach.
+
 ### TSD-83. dotNetRDF evaluates an aggregate inside an expression once for each solution, and COUNT(DISTINCT) over no rows has no row
 
 **Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena 5.1.0 run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, up to 2026-12-04, by the probes in `tools/testing/sparql_probes` of nebularis/lattice at `45c483d9` on branch `claude/dotnet-engine-kit`. Documented, since SPARQL 1.1 (18.2.4.1, grouping and aggregation) makes a select with an aggregate in an expression one group. Source not read. **Extended 2026-12-04** with the groups that have rows and an unbound counted variable, and `HAVING`.
@@ -2567,6 +2591,232 @@ The text after was slower in at least 38 of 40, 26 of 30 and 11 of 12 rounds, an
 
 **Reproduce it.** Render the generated rows replace at both commits, fill each with the same payload, and time them on a fresh store after one create, interleaved, with a second copy of one text as the control.
 
+### TSD-94. dotNetRDF leaves the optional part unbound when the filter of an OPTIONAL is an EXISTS over a pattern that names a variable the optional part does not bind
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0 and Oxigraph 0.5.13 through `pyoxigraph` run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, on 2026-12-05, by a small C# program that parsed each query with `SparqlQueryParser`, ran it with `LeviathanQueryProcessor` over one in-memory graph and printed the rows, and a Python script that ran the same text on the other two. Neither is kept in this record. First reported by the spike `spikes/encode-for-uri-algebra-rewrite/` of the public repository hyperthunk/obrys at commit `325f843`, as a fault of any `EXISTS` in an `OPTIONAL` filter. Our re-run narrowed it to the form below. Documented, since SPARQL 1.1 makes the filter of an `OPTIONAL` a condition of `LeftJoin` and evaluates `EXISTS` for each solution with that solution substituted into the pattern (17.4.1.4). Source read at dotNetRDF's tag `v3.5.2` for the filter of a left join (`Query/Algebra/BaseMultiset.cs`, lines 193 to 405) and for `EXISTS` (`Query/LeviathanExpressionProcessor.cs`, lines 103 to 251). It gives a mechanism that fits and not a traced cause.
+
+**Context.** A project corrects TSD-82 on dotNetRDF by rewriting its queries, and the spike put `FILTER EXISTS` in the filter of an `OPTIONAL` among its cases. It found that the optional variable stayed unbound, with no function in the query. We varied the pattern of the `EXISTS` to see what the fault needs.
+
+**What the store does.** Over the graph below, the filter holds for both subjects, so `?o` is bound in both rows.
+
+```
+<urn:s1> <urn:p> "a" ; <urn:q> "4" ; <urn:kind> "k1" .
+<urn:s2> <urn:p> "b" ; <urn:q> "5" ; <urn:kind> "k2" .
+```
+
+```sparql
+SELECT ?s ?o WHERE { ?s <urn:p> ?v OPTIONAL { ?s <urn:q> ?o FILTER EXISTS { ?s <urn:kind> ?k } } }
+```
+
+| Store | Rows |
+|---|---|
+| specification, rdflib and Oxigraph | two, with `?o` `"4"` for `<urn:s1>` and `"5"` for `<urn:s2>` |
+| dotNetRDF 3.5.2 (Leviathan) | two, with `?o` unbound in both |
+
+The departure depends on the variables the pattern of the `EXISTS` names. dotNetRDF agrees with the others when the pattern names no variable, or only variables that the optional part's own pattern binds, and departs when it names one the optional part does not bind, including one that the left side binds.
+
+| `EXISTS` in the filter of the optional part `?s <urn:q> ?o` | dotNetRDF |
+|---|---|
+| `EXISTS { ?s <urn:kind> "k1" }`, `NOT EXISTS { ?s <urn:kind> "k1" }`, `EXISTS { <urn:s1> <urn:kind> "k1" }`, `EXISTS { ?s <urn:p> "a" }`, `EXISTS { ?s <urn:kind> "k1" . ?s <urn:p> "a" }` | agrees |
+| `EXISTS { ?s <urn:q> ?o }`, which names `?o`, bound by the optional pattern | agrees |
+| the optional pattern extended to `?s <urn:q> ?o . ?s <urn:kind> ?k`, with `EXISTS { ?s <urn:kind> ?k }`, and likewise for `?s <urn:p> ?v2` and `?v` | agrees |
+| `EXISTS { ?s <urn:kind> ?k }`, and the same in parentheses as `FILTER(EXISTS { ... })` | departs |
+| `EXISTS { ?s <urn:kind> ?k FILTER(?k = "k1") }` | departs, `?o` unbound for `<urn:s1>` as well |
+| `NOT EXISTS { ?s <urn:kind> ?k FILTER(?k = "k9") }`, which holds for both | departs |
+| `EXISTS { <urn:s1> <urn:kind> ?k }`, `EXISTS { ?z <urn:kind> ?k }` | departs |
+| `EXISTS { ?s <urn:p> ?v }`, where `?v` is bound on the left side only | departs |
+| `EXISTS { ?s <urn:kind> ?k . ?s <urn:q> ?o }`, `EXISTS { ?s <urn:p> ?v2 }` | departs |
+| the optional pattern extended to `?s <urn:q> ?o . ?s <urn:kind> ?k`, with `EXISTS { ?s <urn:kind> ?k . ?s <urn:p> ?v }`, which also names `?v` | departs |
+
+dotNetRDF also agrees where the same `EXISTS` stands outside the `OPTIONAL` (`?s <urn:p> ?v FILTER EXISTS { ?s <urn:kind> ?k } OPTIONAL { ?s <urn:q> ?o }`) and where the optional filter is no `EXISTS` (`FILTER(?v = "a")`). Parsing the query with `QueryOptimisation = false` changes nothing.
+
+**Why.** The source shows how an error would give this result and we did not observe one. `BaseMultiset.LeftJoin` (line 193) and `EvalLeftJoin` (line 343) evaluate the filter for each joined solution in a context made over the multiset being joined (line 202), built by a constructor that sets the binder and the options and no query and no dataset (`Query/SparqlEvaluationContext.cs`, lines 85 to 91). An exception from the filter is caught, the joined solution is dropped and the left solution is kept with nothing added (`BaseMultiset.cs`, lines 397 to 405), which is the rows we see. `EXISTS` evaluates its pattern against that context (`EvaluateExistsPattern`, `LeviathanExpressionProcessor.cs`, lines 137 to 251). Our reading is that this step throws for the departing forms. We did not catch the exception and do not know why the forms that name only variables of the optional part avoid it (TSD-Q38).
+
+**What it means for a project.** A generated optional part with an `EXISTS` or `NOT EXISTS` in its filter names in the `EXISTS` pattern only variables that its own pattern binds, as the agreeing forms do. A test suite that runs generated queries on dotNetRDF can list the tests this fails under this number.
+
+**Reproduce it.** Load the graph above. Run each query on dotNetRDF 3.5.2 in memory and on rdflib or Oxigraph and read `?o` in each row.
+
+### TSD-95. dotNetRDF evaluates a FILTER inside EXISTS without the variables bound outside the EXISTS
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0 and Oxigraph 0.5.13 through `pyoxigraph` run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, on 2026-12-05, by the program of TSD-94 and the graph given there. First reported by the spike `spikes/encode-for-uri-algebra-rewrite/` of the public repository hyperthunk/obrys at commit `325f843`. Documented, since SPARQL 1.1 evaluates `EXISTS` with the current solution substituted into the pattern (17.4.1.4), so a filter inside the pattern reads the variables bound outside it. Source read at dotNetRDF's tag `v3.5.2`, `Query/LeviathanExpressionProcessor.cs`, lines 103 to 251.
+
+**Context.** The spike found that a filter inside an `EXISTS` returned nothing when it named a variable bound outside the `EXISTS`. It is not tied to any function, and a project that puts a test of an outer variable inside an `EXISTS` meets it.
+
+**What the store does.** The outer pattern binds `?x`, and the filter inside tests it. The filter holds for `<urn:s1>` alone, so the query has one row.
+
+```sparql
+SELECT ?s WHERE { ?s <urn:p> ?x FILTER EXISTS { ?s <urn:kind> ?k FILTER(STR(?x) = "a") } }
+```
+
+| Store | Rows |
+|---|---|
+| specification, rdflib and Oxigraph | `<urn:s1>` |
+| dotNetRDF 3.5.2 (Leviathan) | none |
+
+The filter fails on dotNetRDF whatever it does with the outer variable, as if the variable were unbound.
+
+| Filter inside the `EXISTS` | specification, rdflib and Oxigraph | dotNetRDF |
+|---|---|---|
+| `FILTER(?x = "a")` | `<urn:s1>` | none |
+| `FILTER(?k = "k1" && ?x = "a")` | `<urn:s1>` | none |
+| `FILTER(BOUND(?x))` | `<urn:s1>` and `<urn:s2>` | none |
+| `FILTER(?y = "a")`, with `BIND("a" AS ?y)` outside the `EXISTS` | `<urn:s1>` and `<urn:s2>` | none |
+| `FILTER(STR(?x) = "a")` in a `NOT EXISTS` | `<urn:s2>` | `<urn:s1>` and `<urn:s2>` |
+| `FILTER(?k = "k1")`, which names only a variable of the pattern | `<urn:s1>` | `<urn:s1>` |
+| `?s <urn:kind> ?k . ?s <urn:p> ?x FILTER(STR(?x) = "a")`, the pattern binds `?x` itself | `<urn:s1>` | `<urn:s1>` |
+
+**Why.** `EvaluateExistsPattern` turns the pattern into algebra and evaluates it once for the whole input (`LeviathanExpressionProcessor.cs`, lines 137 to 160), then matches its solutions to the input solutions on the variables they share (lines 163 to 249). It does not substitute each solution into the pattern. Our reading is that a filter inside the pattern therefore sees only the variables the pattern binds, as a hypothesis, since we did not trace the evaluation of the filter.
+
+**What it means for a project.** A generated `EXISTS` or `NOT EXISTS` does not name an outer variable in a filter inside its pattern on dotNetRDF. It binds the variable again inside the pattern with a triple pattern, as the last row does, or tests it in a filter outside the `EXISTS`.
+
+**Reproduce it.** Load the graph of TSD-94. Run each query on dotNetRDF 3.5.2 in memory and on rdflib or Oxigraph, and list the subjects.
+
+### TSD-96. dotNetRDF orders strings by the current culture in MIN and MAX and by code point in ORDER BY
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0 and Oxigraph 0.5.13 through `pyoxigraph` run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, on 2026-12-05, by the program of TSD-94, with the current culture the invariant culture and the platform's globalisation library on. First reported by the spike `spikes/encode-for-uri-algebra-rewrite/` of the public repository hyperthunk/obrys at commit `325f843`. Documented, since SPARQL 1.1 maps `<` on two strings to `fn:compare` (17.3) and takes `MAX` from the order of `ORDER BY` (TSD-43). rdflib, Oxigraph and dotNetRDF's own `ORDER BY` order strings by code point. Source read at dotNetRDF's tag `v3.5.2` and named in **Why**.
+
+**Context.** The spike compared `MIN` and `MAX` of plain strings, found them off and had no reference for them. We compared them with rdflib and Oxigraph and with dotNetRDF's own `ORDER BY`.
+
+**What the store does.** Code point order puts `"B"` before `"Z"`, `"Z"` before `"a"` and `"a"` before `"b"`.
+
+```sparql
+SELECT (MIN(?x) AS ?lo) (MAX(?x) AS ?hi) WHERE { VALUES ?x { "B" "a" "Z" "b" } }
+```
+
+| Store | `?lo`, `?hi` |
+|---|---|
+| specification, rdflib and Oxigraph | `"B"`, `"b"` |
+| dotNetRDF 3.5.2 (Leviathan) | `"a"`, `"Z"` |
+
+Over `"a" "B" "_" "Ab" "ab" "é" "e" "f"` the others give `"Ab"` and `"é"`, and dotNetRDF gives `"_"` and `"f"`. dotNetRDF's own `ORDER BY ?x`, `ORDER BY STR(?x)` and `ORDER BY DESC(?x)` over the same values agree with the others, as does `?x < "b"`, so its aggregate disagrees with its ordering. Language-tagged strings agree in `MIN` and `MAX` too, `"B"@en` and `"b"@en`. With the .NET globalisation-invariant mode on (`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`), dotNetRDF gives `"B"` and `"b"`, so the order is the platform's culture order. The invariant, `en-US` and `sv-SE` cultures gave the same result on these values.
+
+**Why.** `ProcessMax` and `ProcessMin` sort the values with `new SparqlOrderingComparer(culture, options)` (`Query/LeviathanAggregateProcessor.cs`, lines 292 and 318), the options being ordinal by default (`Core/Options.cs`, line 285). The values are `IValuedNode`, so the sort calls the `Compare(IValuedNode, IValuedNode)` overload (`Query/SparqlOrderingComparer.cs`, line 228). It compares two `xsd:string` values with `string.CompareTo` (line 315), which uses the current culture and ignores the comparer's options. `ORDER BY` compares `INode` values (`Query/LeviathanQueryProcessor.cs`, lines 1849 and 1892), which reach the overload that applies the options (`SparqlOrderingComparer.cs`, line 114). A language-tagged string has no supported datatype, and falls to node ordering, which is by code point.
+
+**What it means for a project.** A `MIN` or `MAX` over strings does not give the same row on dotNetRDF as on the other stores, and the row depends on the machine's culture and globalisation setting. A generated query takes the least or the greatest string with `ORDER BY` and `LIMIT 1`, or compares in a form that reaches the ordinal comparer, until the engine is changed.
+
+**Reproduce it.** Run the query above on dotNetRDF 3.5.2 in memory and on rdflib or Oxigraph, with the same values in an `ORDER BY`. Run dotNetRDF again with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`.
+
+### TSD-97. dotNetRDF evaluates a BIND that is not the first after a pattern without the variables bound before it, when query optimisation is off in the parser
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), with rdflib 7.6.0 and Oxigraph 0.5.13 through `pyoxigraph` run beside it, Python 3.14.10 on an x86_64 Linux container with 4 logical cores, on 2026-12-05, by the program of TSD-94 with each query parsed twice, by `SparqlQueryParser` with its default and with `QueryOptimisation = false`, and by the algebra that `SparqlQuery.ToAlgebra()` prints for each. First reported by the spike `spikes/encode-for-uri-algebra-rewrite/` of the public repository hyperthunk/obrys at commit `325f843`, whose variant parsed with `QueryOptimisation = false` had ten cases fail on engine faults. Documented, since SPARQL 1.1 translates a `BIND` to an `Extend` over the pattern before it (18.2.2.6). Source read at dotNetRDF's tag `v3.5.2`, `Parsing/SPARQLQueryParser.cs`, lines 3557 to 3567.
+
+**Context.** A project that avoids the engine's own placement of filters and binds parses its queries with `QueryOptimisation = false`, a setting of the parser that rdflib and Oxigraph have no counterpart of.
+
+**What the store does.** Each `BIND` extends what stands before it, so `?b` is 2.
+
+```sparql
+SELECT ?b WHERE { BIND(1 AS ?a) BIND(?a + 1 AS ?b) }
+```
+
+| Store | Parse | `?b` |
+|---|---|---|
+| specification, rdflib and Oxigraph | no such setting | `2` |
+| dotNetRDF 3.5.2 (Leviathan) | default | `2` |
+| dotNetRDF 3.5.2 (Leviathan) | `QueryOptimisation = false` | unbound |
+
+The algebra shows why. The default parse gives `Extend(Extend(BGP(), 1 AS ?a), ?a + 1 AS ?b)`. With optimisation off it gives `Join(Extend(BGP(), 1 AS ?a), Extend(BGP(), ?a + 1 AS ?b))`, where the second `BIND` extends an empty pattern. These forms fail with optimisation off and agree with the others by default.
+
+- A third `BIND` that uses the second, and a second `BIND` after a triple pattern, `?s <urn:p> ?v . BIND(1 AS ?a) . BIND(?a + 1 AS ?b)`.
+- A `BIND` after a group, `{ ?s <urn:p> ?v } BIND(STR(?v) AS ?w)`.
+- A `BIND` after a pattern that follows an earlier `BIND`, `?s <urn:p> ?v . BIND(1 AS ?a) . ?s <urn:q> ?o . BIND(STR(?o) AS ?w)`.
+- A `BIND` after a group that holds a `VALUES` block, `{ VALUES ?c { 7 } } BIND(?c + 1 AS ?d)`.
+
+A single `BIND` straight after the pattern, `?s <urn:p> ?v . BIND(STR(?v) AS ?w)`, and a `FILTER` after it agree in both parses. `VALUES ?c { 7 } BIND(?c + 1 AS ?d)` in one group fails in both parses (TSD-85).
+
+**Why.** With `QueryOptimisation` off the parser stores a `BIND` among the triple patterns where it stands and breaks the basic graph pattern after it (`SPARQLQueryParser.cs`, lines 3557 to 3567, whose comment says that no placement is done). Each break is a child pattern that the algebra joins to the rest, and a `BIND` that opens a new child extends an empty pattern. Our reading of the printed algebra is that this is the whole cause, as a hypothesis.
+
+**What it means for a project.** A generated query that keeps the parser's optimisation off puts at most one `BIND` in a group, straight after the pattern whose variables it uses. Any other chain of binds is parsed with the default, or the later `BIND` goes in a sub-select that binds what it uses.
+
+**Reproduce it.** Parse each query above with `new SparqlQueryParser { QueryOptimisation = false }` and with the default, run both on dotNetRDF 3.5.2 in memory, and run the text on rdflib or Oxigraph. Print `query.ToAlgebra()` for the algebra.
+
+### TSD-98. dotNetRDF reads GROUP BY, HAVING and ORDER BY from the query and not from the algebra, and builds the pattern of an EXISTS with no optimiser applied
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), on an x86_64 Linux container with 4 logical cores, on 2026-12-05, by a second C# program that wired algebra optimisers (`IAlgebraOptimiser`) of its own into a `LeviathanQueryProcessor` and a `LeviathanUpdateProcessor`, one that records the algebra it is given and one that puts a node of its own in place of a solution-modifier node. It is not kept in this record. Not specified, since algebra optimisers are an extension point of dotNetRDF, so no other store is compared. First reported by the spike `spikes/encode-for-uri-algebra-rewrite/` of the public repository hyperthunk/obrys at commit `325f843`, which corrects TSD-82 by such a rewrite. Source read at dotNetRDF's tag `v3.5.2`, file and line named in **Why**.
+
+**Context.** A project that corrects an engine fault by rewriting the parsed algebra needs to know what the rewrite can reach. Where it cannot reach, the project has to refuse the query or accept the fault.
+
+**What the store does.** An optimiser that replaces the `OrderBy`, `Having` or `GroupBy` node of the algebra with one built from a different clause runs, and the engine goes on with the clause of the query. The table shows the optimiser run on each query and counts the nodes it replaced.
+
+| Query, over the graph of TSD-94 and `<urn:s3> <urn:str> "B", "a", "Z", "b"` | Node put in place | Result with the node replaced |
+|---|---|---|
+| `SELECT ?x WHERE { <urn:s3> <urn:str> ?x } ORDER BY ?x` | `ORDER BY DESC(?x)` | ascending, `"B"`, `"Z"`, `"a"`, `"b"`, as with an empty optimiser list |
+| `SELECT ?s (COUNT(*) AS ?n) WHERE { ?s <urn:p> ?v } GROUP BY ?s HAVING (COUNT(*) > 0)` | `HAVING(false)` | two rows, as with an empty list |
+| `SELECT ?s (COUNT(*) AS ?n) WHERE { ?s ?p ?o } GROUP BY ?s` | `GROUP BY ?o` | three rows, `<urn:s1>` 3, `<urn:s2>` 3, `<urn:s3>` 4, as with an empty list |
+| `SELECT ?x WHERE { { SELECT ?x WHERE { <urn:s3> <urn:str> ?x } ORDER BY ?x LIMIT 4 } }` | `ORDER BY DESC(?x)` in the sub-query | ascending, as with an empty list |
+| `INSERT { <urn:z> <urn:out> ?x } WHERE { { SELECT ?x WHERE { <urn:s3> <urn:str> ?x } ORDER BY ?x LIMIT 1 } }` | `ORDER BY DESC(?x)` in the sub-query | `"B"` inserted, the first in ascending order, as with an empty list |
+
+The properties of the query that hold the clauses cannot be set from outside, since `SparqlQuery.GroupBy`, `Having`, `OrderBy` and `Bindings` have internal setters.
+
+The pattern of an `EXISTS` or `NOT EXISTS` never reaches an optimiser. For `SELECT ?s WHERE { ?s <urn:p> ?v FILTER EXISTS { ?s <urn:kind> ?k . BIND(1 AS ?z) FILTER(?k = "k1") } }` the optimiser is called once and is given `Select > Filter > Bgp` holding a match pattern alone. The `BIND` and the `FILTER` of the `EXISTS` appear in no node it sees. The same `BIND` and `FILTER` outside an `EXISTS` appear in the node it is given. The engine builds the pattern's algebra when it evaluates, and `exists.Pattern.ToAlgebra()` gives `Filter > Extend > Bgp`. A rewrite reaches an `EXISTS` only by changing the pattern object in place, which `EncodeFix.cs` of the spike does.
+
+**Why.** `ProcessGroupBy` takes `context.Query.GroupBy` when the query has one, and the node's own grouping only otherwise (`Query/LeviathanQueryProcessor.cs`, lines 1018 to 1024). `ProcessHaving` applies `context.Query.Having` and the node's clause only when there is no query (lines 1205 to 1212), and `ProcessOrderBy` the query's `OrderBy` ahead of the node's (lines 1806 to 1816). A sub-query is its own `SparqlQuery`, so the same holds in it (`LeviathanQueryProcessor.cs`, lines 2394 and 3307). `EvaluateExistsPattern` has `// REQ: Optimise the algebra here` on the line before `exists.Pattern.ToAlgebra()` (`Query/LeviathanExpressionProcessor.cs`, lines 150 and 151). The setters are at `Query/SPARQLQuery.cs`, lines 244 to 262.
+
+**What it means for a project.** A correction by an algebra optimiser does not reach an expression in `GROUP BY`, `HAVING` or `ORDER BY`, in the query or in a sub-query of an update, and reaches an `EXISTS` only by changing its pattern in place. A project that corrects an engine fault this way checks each query for the construct in those places before running it, and refuses the query where it finds one. It does not read an unchanged result as a sign that the correction held.
+
+**Reproduce it.** Write an `IAlgebraOptimiser` whose `Optimise` walks `IUnaryOperator` and `IAbstractJoin` nodes and returns `new OrderBy(inner, new OrderByVariable("x") { Descending = true })` for an `OrderBy` node. Give it to `new LeviathanQueryProcessor(dataset, o => o.AlgebraOptimisers = [it])` and run the first query above. Do the same with `Having` and a constant false filter, and with `GroupBy` and `new GroupByVariable("o")`. Record the nodes the optimiser is given with a second one that prints `IBgp.TriplePatterns` types.
+
+### TSD-99. dotNetRDF applies a different list of algebra optimisers to a query, to the WHERE of an update, to a sub-query and to a command run alone, and discards what an optimiser throws
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), on an x86_64 Linux container with 4 logical cores, on 2026-12-05, by the program of TSD-98, which counts the calls of an optimiser that does nothing (`A`, and `B` where two are used) for each way of wiring a list. Not specified, since algebra optimisers are an extension point of dotNetRDF, so no other store is compared. First reported by the spike `spikes/encode-for-uri-algebra-rewrite/` of the public repository hyperthunk/obrys at commit `325f843`, whose `Bypass.cs` runs the same wirings with a rewrite in place of the counter. Source read at dotNetRDF's tag `v3.5.2`, file and line named in **Why**.
+
+**Context.** A project that wants every query and update it runs to pass a correction must know which list reaches which part, and what becomes of a refusal made by throwing.
+
+**What the store does.** `A` is the optimiser in the list named. The table shows whether it is called for the top-level pattern, and says where it is not.
+
+| Wiring | `A` is called |
+|---|---|
+| a query, `AlgebraOptimisers` of the processor's options | yes |
+| a query, `SparqlQuery.AlgebraOptimisers` (local) and the processor's list | both, the local one first |
+| a query, `AlgebraOptimisation = false`, with a list or a local list | no |
+| a query, the processor's list set to null | the local list, then `SparqlOptimiser.Default`'s four optimisers in place of the processor's eight |
+| `LeviathanOptimiser.AddOptimiser`, then `IGraph.ExecuteQuery(text)`, `InMemoryManager.Query(text)`, `ExplainQueryProcessor` or a `LeviathanQueryProcessor` built with no options | yes, since each builds a processor with the default options and the global list, and none takes options per call |
+| `SparqlOptimiser.Default.AddOptimiser`, a query on a default processor | no |
+| an update, `SparqlUpdateCommandSet.AlgebraOptimisers`, `ProcessCommandSet` | yes for the top-level `WHERE`, before the engine's defaults |
+| an update, `SparqlOptimiser.Default.AddOptimiser`, `ProcessCommandSet` or `InMemoryManager.Update(text)` | yes, after the command set's list |
+| an update, `LeviathanOptimiser.AddOptimiser` | no |
+| an update, the processor's options list | no for the top-level `WHERE`, yes for a sub-query |
+| an update, `AlgebraOptimisation = false` or the processor's list null | yes for the top-level `WHERE`, and no for a sub-query when `AlgebraOptimisation` is false |
+| an update, `ProcessCommand` for each command, `TripleStore.ExecuteUpdate(text)` or `ExecuteUpdate(commandSet)` | no list reaches the `WHERE`, and the processor's list still reaches a sub-query |
+
+The command set's list reaches the top-level `WHERE`, and a sub-query is optimised with the processor's list alone. On an update with a sub-query, `A` in the command set's list was called once and `B` in the processor's list once.
+
+An exception from an optimiser does not reach the caller. With a list of one optimiser that throws and one that counts, a query runs, the thrower is called once and the counter once, whether the list is the processor's or the query's local list. An update whose command set's list holds the thrower runs and inserts what it inserts with no optimiser. An optimiser whose `IsApplicable` throws ends the list at that point, so the optimiser after it is called no time, and again the query and the update run.
+
+**Why.** A query calls `query.ToAlgebra(_options.AlgebraOptimisation, _options.AlgebraOptimisers)` (`Query/LeviathanQueryProcessor.cs`, line 213, and for sub-queries lines 2394 and 3307), where `ToAlgebra` takes `SparqlOptimiser.Default.AlgebraOptimisers` for a null list (`Query/SPARQLQuery.cs`, line 810). The options default to `LeviathanOptimiser.AlgebraOptimisers`, which holds `PropertyFunctionOptimiser`, `AskBgpOptimiser`, `LazyBgpOptimiser`, `StrictAlgebraOptimiser`, `OrderByDistinctOptimiser`, `IdentityFilterOptimiser`, `ImplicitJoinOptimiser` and `FilteredProductOptimiser` (`Query/LeviathanQueryOptions.cs`, line 80). `SparqlOptimiser.Default` holds the first, fourth, fifth and sixth of them. An update's `WHERE` is `cmd.WherePattern.ToAlgebra()`, optimised only through `context.Commands.ApplyAlgebraOptimisers(where)` and only `if (context.Commands != null)` (`Update/LeviathanUpdateProcessor.cs`, lines 562 to 564, 932 to 934 and 1311 to 1313). That method applies the command set's list and then `SparqlOptimiser.Default`'s when no list is passed (`Update/SparqlUpdateCommandSet.cs`, lines 235 to 270, and 252). `ProcessCommandSet` builds the context with the command set (`LeviathanUpdateProcessor.cs`, line 472) and `ProcessCommand` does not (line 362), and `TripleStore.ExecuteUpdate` calls `ProcessCommand` for each command (`Core/TripleStore.cs`, lines 463 to 471). `InMemoryManager.Update` calls `ProcessCommandSet` (`Storage/InMemoryManager.cs`, lines 397 and 398). The query and the update catch an exception from each optimiser and go on with the algebra unchanged (`SPARQLQuery.cs`, lines 953 to 987, with the comment `Ignore errors - if an optimiser errors then we leave the algebra unchanged`, and `SparqlUpdateCommandSet.cs`, lines 235 to 270). The `IsApplicable` call stands in the outer `try`, whose `catch` returns the algebra and ends the list.
+
+**What it means for a project.** A correction by an optimiser is set for a query in the local list of each `SparqlQuery`, which runs whatever processor runs it unless `AlgebraOptimisation` is false. For an update it is set in the command set's list and runs the commands with `ProcessCommandSet`, never one at a time, and in the processor's list too if the update has sub-queries. A project that wraps the engine gives its callers no entry point that skips them. A refusal cannot be made by throwing from an optimiser, since the exception is discarded and the query runs. It is made before the query runs, by a check of the parsed query or update.
+
+**Reproduce it.** Write an `IAlgebraOptimiser` that counts its `Optimise` calls and one that throws. Wire each as the table says, run `SELECT ?s ?w WHERE { ?s <urn:p> ?v . BIND(STR(?v) AS ?w) }` and `INSERT { ?s <urn:out> ?w } WHERE { ?s <urn:p> ?v . BIND(STR(?v) AS ?w) }` over the graph of TSD-94, and read the counts and the result.
+
+### TSD-100. dotNetRDF shows an algebra optimiser a BIND and a FILTER as patterns in a BGP or as Extend and Filter nodes, by the optimiser's place in the list
+
+**Evidence:** Observed on dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15), on an x86_64 Linux container with 4 logical cores, on 2026-12-05, by the program of TSD-98, with an optimiser that records the node types and the types of the triple patterns in a `Bgp` it is given. Not specified, since algebra optimisers are an extension point of dotNetRDF. First reported by the spike `spikes/encode-for-uri-algebra-rewrite/` of the public repository hyperthunk/obrys at commit `325f843`, which saw the two forms and put them down to the difference between a query and an update. Source read at dotNetRDF's tag `v3.5.2`, `Query/Optimisation/StrictAlgebraOptimiser.cs`, lines 48 to 120.
+
+**Context.** A rewrite that looks for a function inside a `BIND` or a `FILTER` has to know the node that holds it. The spike found `Extend` in a query and a basic graph pattern holding the `BIND` in an update.
+
+**What the store does.** The optimiser is given the algebra of the query or update below, and the table lists what it sees.
+
+```sparql
+SELECT ?s ?w WHERE { ?s <urn:p> ?v . BIND(STR(?v) AS ?w) FILTER(?w = "a") }
+```
+
+| Where the optimiser stands | What it is given |
+|---|---|
+| a query, the processor's list is the optimiser alone | `Select > Bgp(Match, BindAssignment, Filter)` |
+| a query, the engine's list in front (`LeviathanOptimiser.AlgebraOptimisers`) | `Select > Filter > Extend > Bgp(Match)` |
+| an update with the same `WHERE`, the command set's list alone, which runs first | `Bgp(Match, BindAssignment, Filter)` |
+| an update, the command set's list with the engine's in front | `Filter > Extend > Bgp(Match)` |
+| a query parsed with `QueryOptimisation = false`, the optimiser alone | `Select > Filter > Bgp(Match, BindAssignment)` |
+| `ASK { ?s <urn:p> ?v FILTER(?v = "a") }`, the engine's list in front | `AskBgp(Match, Filter)` |
+
+A query and an update with the same `WHERE` give the same forms, so the form depends on the place in the list and not on the kind of operation. Which `Bgp` class carries a pattern also depends on the list. With the engine's list in front, `SELECT ?s WHERE { ?s <urn:p> ?v } LIMIT 1` gives `Slice > Select > LazyBgp` and `ASK { ?s <urn:p> ?v }` gives `AskBgp`, and the optimiser alone is given `Bgp` for both.
+
+**Why.** `StrictAlgebraOptimiser` rewrites the `BIND` and `FILTER` patterns of a `Bgp` into `Extend` and `Filter` nodes in order, and leaves alone any other `IBgp` that is not a `Bgp` or a subclass of it (lines 61 and 62), such as `AskBgp`, which is why the last row keeps its filter as a pattern. It stands in both default lists. `AskBgpOptimiser` and `LazyBgpOptimiser` stand in `LeviathanOptimiser`'s list alone (TSD-99). An optimiser that runs before them sees the patterns inside the `Bgp`, and one that runs after sees the nodes, and the other `Bgp` classes.
+
+**What it means for a project.** A rewrite handles both forms, a `BindPattern` or `FilterPattern` inside `IBgp.TriplePatterns` and an `Extend` or `Filter` node, and every `Bgp` class (`Bgp`, `LazyBgp`, `AskBgp`), or it is put at a fixed place in the list and handles one. The wirings of TSD-99 decide which place that is.
+
+**Reproduce it.** Write an optimiser that records the type name of each node and, for an `IBgp`, the `PatternType` of each triple pattern. Give it to `new LeviathanQueryProcessor(dataset, o => o.AlgebraOptimisers = [it])` and again as `[.. LeviathanOptimiser.AlgebraOptimisers, it]`, and run the query above. Set it as `SparqlUpdateCommandSet.AlgebraOptimisers` for the update form.
+
 ## 7. Corrections, and what they taught us
 
 ### 7.1 rdflib and the order of an update (TSD-01)
@@ -2654,3 +2904,4 @@ What we take from it. A finding in a field the record already covers is read aga
 | TSD-Q35 | whether the two rdflib departures drafted (TSD-60, TSD-61) are filed upstream, and whether a release after 7.6.0 fixes them | both are written up with a failing test and not filed | Searched 2026-10-27 (R-Y): `repo:RDFLib/rdflib SUM IF aggregate SPARQLTypeError` and `SPARQL comparison string number type error` gave 0 results each, so no report exists that we found. file them with their smallest query, and re-run the probes on each rdflib release. The probes of TSD-60 and TSD-61 fail when one is fixed |  |
 | TSD-Q36 | why RDF4J 6.1.0 fills an update's templates with every variable unbound when its `WHERE` holds a path with `?` or `*`, and whether `+`, a later release or an upstream report bears on it | every generated composite operation is wrong on RDF4J (TSD-67's addendum). Isolated 2026-11-01 to the path, with `OPTIONAL` and the transaction ruled out | read `SailUpdateExecutor` and the path evaluation at the tag `6.1.0`, probe `+` and the smallest update that fails, search the upstream tracker, and rerun the JVM benchmark on a later RDF4J |  |
 | TSD-Q37 | why an `OPTIONAL` join to a property inside `GRAPH ?g` with `?g` from `VALUES` costs four times a plain read on Oxigraph and a `UNION` six times on rdflib (TSD-71) | a generated read must choose its form per engine until the cause is known | read each engine's plan for the two forms |  |
+| TSD-Q38 | why dotNetRDF 3.5.2 leaves the optional part unbound when the filter of an `OPTIONAL` is an `EXISTS` over a pattern that names a variable the optional part does not bind (TSD-94), and whether the exception the source suggests is the cause | a generated optional part must avoid the forms until the cause is known | catch the exception in `BaseMultiset.EvalLeftJoin` with a debugger or a patched build and read it |  |
