@@ -300,6 +300,7 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-140](#tsd-140-with-dotnetrdfs-in-memory-graph-and-dataset-a-lock-of-our-own-around-every-read-and-write-held-in-every-case-and-so-did-a-snapshot-swapped-at-each-commit-at-the-cost-of-a-copy-of-the-graph) | a lock of our own, or a snapshot swapped at commit | not specified | not tested | not tested. **dotNetRDF 3.5.2: none seen in 20 runs of every case with the lock. The snapshot ran one case** | Observed |
 | [TSD-141](#tsd-141-a-walk-kept-among-a-sets-members-is-a-property-path-with-the-members-it-reaches-only-through-a-non-member-excluded-by-not-in-right-on-four-engines-up-to-6266-entries) | a walk kept among a set's members | not expressible by a path alone | ✔ the `NOT IN` form, costlier than the plain path from about 100 entries | ✔, costlier from about 1,200 entries. Jena ARQ 5.1.0 the same, dotNetRDF 3.5.2 near the plain path's | Observed, Documented |
 | [TSD-142](#tsd-142-fuseki-62-answers-a-114-kb-query-sent-by-get-and-refuses-a-571-kb-one-with-414-answers-both-by-post-and-jenas-client-sends-a-query-longer-than-2048-characters-by-post) | a long query sent over HTTP | not specified | not tested | not tested. **Fuseki 6.2.0: 571 KB by GET refused with 414, by POST answered. Jena's client posts above 2,048 characters** | Observed, Source |
+| [TSD-143](#tsd-143-rdflib-drops-an-optional-match-whose-group-is-a-sub-select-and-a-filter-on-an-outer-variable-where-the-same-optional-without-the-sub-select-matches) | an `OPTIONAL` holding a sub-select and a `FILTER` on an outer variable | a left join, the filter on the merged solution | ✘ no match | ✔ | Observed, Documented |
 
 ## 6. The findings
 
@@ -4014,6 +4015,30 @@ Jena's client, left at its default, sends a query by GET up to 2,048 characters 
 **What it means for a project.** A client that sends a long generated query by POST, as Jena's does by default, reaches Fuseki whatever the length we tried. A client that always uses GET fails on Fuseki at some length above 114 KB, and through a proxy or another server likely far sooner, which we have not tried.
 
 **Reproduce it.** Start `FusekiServer.create().add("/ds", dataset)`, then send the same query through `RDFConnectionRemote.service(url).querySendMode(mode)` for each mode.
+
+### TSD-143. rdflib drops an `OPTIONAL` match whose group is a sub-select and a `FILTER` on an outer variable, where the same `OPTIONAL` without the sub-select matches
+
+**Evidence:** Observed on rdflib 7.6.0 and Oxigraph 0.5.13 through `pyoxigraph`, Python 3.14.7 on macOS arm64, on 2026-12-06, by a probe written apart from the query that found it, a generated walk of nebularis/lattice's Eligibility measurement ECC-1g that decided wrong on rdflib in every small case. Documented, since SPARQL 1.1 translates `OPTIONAL { P FILTER (F) }` to a left join whose condition `F` is evaluated on the merged solution. Source not read.
+
+**Context.** A walk was computed once in a sub-select and joined to each candidate with `OPTIONAL { { SELECT DISTINCT ?hit WHERE { ... } } FILTER (?hit = ?candidate) }`, then read with `BOUND(?hit)`. It was right on Oxigraph, Jena and dotNetRDF, and rdflib left `?hit` unbound for every candidate.
+
+**What the store does.**
+
+```sparql
+# data: <a> <p> <x> . <b> <p> <x> . <a> <q> <x> .
+SELECT ?c ?hit WHERE { ?c <p> <x> . OPTIONAL { { SELECT DISTINCT ?hit WHERE { ?hit <q> <x> } } FILTER (?hit = ?c) } }
+```
+
+| Query | specification | rdflib 7.6.0 | Oxigraph 0.5.13 |
+|---|---|---|---|
+| the `OPTIONAL` group a triple pattern and the `FILTER` | `(a, a)`, `(b, unbound)` | the same | the same |
+| the `OPTIONAL` group a sub-select and the `FILTER` | `(a, a)`, `(b, unbound)` | `(a, unbound)`, `(b, unbound)` | the same as the specification |
+
+**Why.** Not read. rdflib's rows are what the `FILTER` gives when it is applied to the sub-select's solutions alone, where `?c` is unbound, so it never holds. TSD-79 is a different departure in sub-selects, where the outer bindings reach in.
+
+**What it means for a project.** A generated query that joins a sub-select's result to an outer variable inside an `OPTIONAL` gives no match on rdflib. Join on a shared variable instead, by projecting the outer variable's name from the sub-select, or test with `EXISTS`. The departure is rdflib's to report upstream, if anyone does.
+
+**Reproduce it.** With `rdflib` and `pyoxigraph` installed, load the three triples above with `http://example.org/` IRIs and run both queries on `rdflib.Graph()` and `pyoxigraph.Store()`.
 
 ## 7. Corrections, and what they taught us
 
