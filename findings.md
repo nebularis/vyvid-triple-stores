@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-140 (TSD-122 first by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-140 (TSD-122 first by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. rdflib 7.6.0, Oxigraph 0.5.13, Jena ARQ 5.1.0 and dotNetRDF 3.5.2 are covered together for TSD-141, and Fuseki 6.2.0 with Jena 6.2.0's HTTP client for TSD-142. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -298,6 +298,8 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-138](#tsd-138-dotnetrdfs-dataset-lock-refuses-recursion-and-a-processor-that-fails-to-enter-it-releases-the-hold-of-the-caller) | a processor called while the caller holds the dataset's lock | not specified | not tested | not tested. **dotNetRDF 3.5.2: ✘ `LockRecursionException`, and the caller's hold is released** | Observed, Source |
 | [TSD-139](#tsd-139-dotnetrdf-undoes-a-failed-command-set-but-its-earlier-operations-change-the-graph-at-once-so-a-graph-api-reader-can-see-them-before-the-undo) | a command set that fails after four operations | should be atomic | not tested | not tested. **dotNetRDF 3.5.2: ✔ undone, but its earlier operations change the graph at once** | Observed, Source |
 | [TSD-140](#tsd-140-with-dotnetrdfs-in-memory-graph-and-dataset-a-lock-of-our-own-around-every-read-and-write-held-in-every-case-and-so-did-a-snapshot-swapped-at-each-commit-at-the-cost-of-a-copy-of-the-graph) | a lock of our own, or a snapshot swapped at commit | not specified | not tested | not tested. **dotNetRDF 3.5.2: none seen in 20 runs of every case with the lock. The snapshot ran one case** | Observed |
+| [TSD-141](#tsd-141-a-walk-kept-among-a-sets-members-is-a-property-path-with-the-members-it-reaches-only-through-a-non-member-excluded-by-not-in-right-on-four-engines-up-to-6266-entries) | a walk kept among a set's members | not expressible by a path alone | ✔ the `NOT IN` form, costlier than the plain path from about 100 entries | ✔, costlier from about 1,200 entries. Jena ARQ 5.1.0 the same, dotNetRDF 3.5.2 near the plain path's | Observed, Documented |
+| [TSD-142](#tsd-142-fuseki-62-answers-a-114-kb-query-sent-by-get-and-refuses-a-571-kb-one-with-414-answers-both-by-post-and-jenas-client-sends-a-query-longer-than-2048-characters-by-post) | a long query sent over HTTP | not specified | not tested | not tested. **Fuseki 6.2.0: 571 KB by GET refused with 414, by POST answered. Jena's client posts above 2,048 characters** | Observed, Source |
 
 ## 6. The findings
 
@@ -3961,6 +3963,57 @@ The snapshot read about three times as many lookups a second as the dataset at 4
 **Limits.** Not seen in 20 runs, or 3 for the larger size, is not a proof, and runs of 1,000 ms may miss a race that needs longer. The snapshot ran only with one graph-API writer and graph-API readers. It was not run with SPARQL or with two writers, which the commit would need a lock for. Fairness, starvation and how long a writer waits under the lock were not measured, and the lock is writer-preferring. One run of the costs on one machine, 4 cores, workstation GC, not a pass condition.
 
 **Reproduce it.** `dotnet run --project spikes/writer-beside-readers -c Release -- matrix --variants locked,snapshot` and `-- costs`.
+
+### TSD-141. A walk kept among a set's members is a property path with the members it reaches only through a non-member excluded by `NOT IN`, right on four engines up to 6,266 entries
+
+**Evidence:** Observed on rdflib 7.6.0, Oxigraph 0.5.13 through `pyoxigraph` and Apache Jena ARQ 5.1.0, run in process from Python 3.14.7, and dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404), on macOS arm64, on 2026-12-06, by a measurement script kept in no repository. Its figures are recorded in the public repository nebularis/lattice at commit `5b933fc9`, in `docs/developer/sketches/eligibility-conformance.md` under ECC-Q12. Documented, since a SPARQL 1.1 property path binds only its ends and gives no way to test the nodes between them.
+
+**Context.** A hierarchical condition asks whether a candidate is at or below a concept, `?candidate skos:broader* <c>`, and its meaning walks only the concepts of one scheme. A `skos:broader` link through a concept outside the scheme makes the path reach members that a walk among members does not, so the path alone gives the wrong answer for them.
+
+**How we found it.** The form below was compared with today's plain path and with a walk among members computed in Python, on every member of generated trees. One tree had 3,000 members with short IRIs, and one had 9,000 members with IRIs of 85 bytes, the length of a published peril vocabulary's. Stray links through non-members gave 0 to 6,266 entries, and one case held a cycle through a non-member. Each query was one `SELECT` over every member, the median of five runs on the small tree and three on the large, each engine's load of the data included, and each was also run on an empty graph to time the text alone.
+
+**What the store does.** The list holds the members the path over the whole graph reaches and the walk among members does not, computed from the data before the query is written, one list for each concept. The same is done above an excluded concept, for `EXISTS { <x> skos:broader+ ?candidate }`.
+
+```sparql
+(EXISTS { ?candidate skos:broader* <c> } && ?candidate NOT IN (<m1>, <m2>, <m3>))
+```
+
+Every engine gave the walk among members for every candidate of every graph, and the plain path was wrong for every member a stray link reached, up to 5,773 of 9,000. No engine walked the cycle through a non-member wrongly. The cost on the large tree, today's plain path against the form, in ms.
+
+| Entries | Query KB | rdflib | Oxigraph | Jena ARQ 5.1.0 | dotNetRDF | Text alone, rdflib / Oxigraph / Jena / dotNetRDF |
+|---|---|---|---|---|---|---|
+| 0 | 1 | 2934 / 2819 | 175 / 157 | 2695 / 2023 | 1450 / 1337 | 11 / 0 / 2 / 0 |
+| 1,238 | 114 | 3086 / 7028 | 159 / 181 | 2233 / 2571 | 1416 / 1275 | 496 / 3 / 28 / 5 |
+| 3,197 | 292 | 3401 / 14157 | 162 / 253 | 2293 / 4133 | 1523 / 1216 | 1356 / 7 / 73 / 11 |
+| 6,266 | 571 | 3967 / 25619 | 200 / 511 | 2697 / 7889 | 1758 / 1987 | 2681 / 16 / 140 / 35 |
+
+On the small tree the form's cost crossed the plain path's on rdflib between about 100 and 270 entries, and was 2.4 times it at 1,237, while Oxigraph, Jena and dotNetRDF stayed within a quarter of it.
+
+**Why.** No cause is recorded. Our hypothesis is that each engine tests `NOT IN` by comparing the candidate with each entry in turn, so the cost is the candidates times the entries, and that rdflib also parses a long list slowly.
+
+**What it means for a project.** A vocabulary whose links stay among its members gives no entries and costs nothing. Past about 100 entries the form costs more than the plain path on rdflib, and past about 1,200 on Oxigraph and Jena too, so a project that can meet long lists bounds them or chooses another form there. How such a query reaches a remote store is TSD-142.
+
+**Reproduce it.** Build a `skos:broader` tree of members of one scheme, add a link from a member to a concept outside the scheme and from that concept to a member above, compute the members the path reaches only through the outsider, and run the form and the plain path for every member.
+
+### TSD-142. Fuseki 6.2 answers a 114 KB query sent by GET and refuses a 571 KB one with 414, answers both by POST, and Jena's client sends a query longer than 2,048 characters by POST
+
+**Evidence:** Observed on Apache Jena Fuseki 6.2.0, embedded through `jena-fuseki-main` with its default settings, on an in-memory dataset, with Jena 6.2.0's `RDFConnectionRemote` and Java's own HTTP client as clients, on OpenJDK 25.0.2 on macOS arm64, on 2026-12-06, by a probe kept in no repository. Source for the client's default, read from the class files of `jena-arq` 6.2.0, where `QuerySendMode.systemDefault` is `asGetWithLimitBody` and `HttpEnv.urlLimit` is 2048. Not specified, since the SPARQL 1.1 Protocol allows a query by GET, by POST form and by POST body and sets no length.
+
+**Context.** The queries of TSD-141 were sent to a store over HTTP, to see whether their length breaks the transport rather than the engine.
+
+**What the store does.** Each query was sent three ways through Jena's client and once as a raw POST body.
+
+| Query | GET | POST form | POST body |
+|---|---|---|---|
+| 1 KB, the plain path | answered | answered | answered |
+| 114 KB | answered | answered | answered |
+| 571 KB | refused, 414 URI Too Long | answered | answered |
+
+Jena's client, left at its default, sends a query by GET up to 2,048 characters and as a POST body above, so it sent both long queries by POST. The 292 KB query was not sent by GET, so the limit lies between 114 KB and 571 KB of query before it is encoded.
+
+**What it means for a project.** A client that sends a long generated query by POST, as Jena's does by default, reaches Fuseki whatever the length we tried. A client that always uses GET fails on Fuseki at some length above 114 KB, and through a proxy or another server likely far sooner, which we have not tried.
+
+**Reproduce it.** Start `FusekiServer.create().add("/ds", dataset)`, then send the same query through `RDFConnectionRemote.service(url).querySendMode(mode)` for each mode.
 
 ## 7. Corrections, and what they taught us
 
