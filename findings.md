@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-133 (TSD-122 first by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-140 (TSD-122 first by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -291,6 +291,13 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-131](#tsd-131-server-gc-cut-the-bulk-load-of-dotnetrdfs-graph-from-80-s-to-51-s-at-5-million-triples-where-a-larger-gen0-budget-helped-a-little-and-non-concurrent-gc-did-nothing-consistent) | GC settings for a bulk load | not specified | not tested | not tested. **dotNetRDF 3.5.2: server GC 50.8 s against 79.8 s for the 5 million replay** | Observed |
 | [TSD-132](#tsd-132-dotnetrdfs-lookups-and-walks-over-the-loaded-graph-grow-with-what-they-return-and-not-with-the-size-of-the-graph) | reads over a loaded graph | not specified | not tested | not tested. **dotNetRDF 3.5.2: microseconds for a lookup, grows with what a walk returns and not with the graph** | Observed |
 | [TSD-133](#tsd-133-dotnetrdfs-assert-and-retract-of-100-quads-stay-near-half-a-millisecond-from-1-to-5-million-triples) | assert and retract of 100 quads | not specified | not tested | not tested. **dotNetRDF 3.5.2: about half a millisecond from 1 to 5 million triples** | Observed |
+| [TSD-134](#tsd-134-dotnetrdfs-graph-and-inmemorydataset-throw-and-give-torn-reads-for-a-reader-beside-a-writer-when-both-use-the-graph-api-in-every-run) | a reader beside a writer, both by the graph API, on a plain `Graph` or an `InMemoryDataset` | not specified | not tested | not tested. **dotNetRDF 3.5.2: ✘ exceptions and torn reads in every run, 50,000 and 1 million triples** | Observed, Source |
+| [TSD-135](#tsd-135-dotnetrdfs-lock-covers-its-query-and-update-processors-only-so-sparql-beside-sparql-was-isolated-in-every-run-and-each-case-that-mixed-the-graph-api-with-sparql-failed) | the dataset's lock, SPARQL beside SPARQL and beside the graph API | not specified | not tested | not tested. **dotNetRDF 3.5.2: SPARQL beside SPARQL none seen in 20 runs. ✘ each case mixing the graph API with SPARQL failed** | Observed, Source |
+| [TSD-136](#tsd-136-two-graph-api-writers-corrupt-the-indexes-of-dotnetrdfs-graph-and-inmemorydataset-and-the-damage-is-still-there-after-the-writers-stop) | two writers by the graph API on a plain `Graph` or an `InMemoryDataset` | not specified | not tested | not tested. **dotNetRDF 3.5.2: ✘ exceptions and indexes that disagree with the triples in 19 or 20 of 20 runs** | Observed, Source |
+| [TSD-137](#tsd-137-dotnetrdfs-threadsafegraph-threadsafetriplestore-and-threadsafetriplecollection-lock-each-call-and-not-each-batch-so-the-exceptions-stop-and-the-torn-reads-and-lost-updates-remain) | the thread-safe graph, store and collection beside a writer | not specified | not tested | not tested. **dotNetRDF 3.5.2: no exception in the graph-API cases, ✘ torn reads and lost updates in 20 of 20 runs** | Observed, Source, Documented |
+| [TSD-138](#tsd-138-dotnetrdfs-dataset-lock-refuses-recursion-and-a-processor-that-fails-to-enter-it-releases-the-hold-of-the-caller) | a processor called while the caller holds the dataset's lock | not specified | not tested | not tested. **dotNetRDF 3.5.2: ✘ `LockRecursionException`, and the caller's hold is released** | Observed, Source |
+| [TSD-139](#tsd-139-dotnetrdf-undoes-a-failed-command-set-but-its-earlier-operations-change-the-graph-at-once-so-a-graph-api-reader-can-see-them-before-the-undo) | a command set that fails after four operations | should be atomic | not tested | not tested. **dotNetRDF 3.5.2: ✔ undone, but its earlier operations change the graph at once** | Observed, Source |
+| [TSD-140](#tsd-140-with-dotnetrdfs-in-memory-graph-and-dataset-a-lock-of-our-own-around-every-read-and-write-held-in-every-case-and-so-did-a-snapshot-swapped-at-each-commit-at-the-cost-of-a-copy-of-the-graph) | a lock of our own, or a snapshot swapped at commit | not specified | not tested | not tested. **dotNetRDF 3.5.2: none seen in 20 runs of every case with the lock. The snapshot ran one case** | Observed |
 
 ## 6. The findings
 
@@ -3770,6 +3777,191 @@ After the batches the count and the digest of every quad were unchanged at every
 
 **Reproduce it.** `load 5000000 log --reads full` after `gen 5000000`, which runs the write test after the reads.
 
+### TSD-134. dotNetRDF's `Graph` and `InMemoryDataset` throw and give torn reads for a reader beside a writer when both use the graph API, in every run
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 (the in-memory `Graph`, `TripleStore` and `InMemoryDataset`, Leviathan) on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and workstation GC, on 2026-12-06, by the spike `spikes/writer-beside-readers/` of the public repository hyperthunk/obrys at commit `6042c9d` (on `main`). Source, read by the spike in a clone of dotNetRDF at the tag `v3.5.2`, with every path below under `Libraries/dotNetRdf.Core`. Documented for the plain `Graph`, whose own remarks say it is unsafe when threads modify it (`Core/Graph.cs:36`).
+
+**Context.** An application holds one in-memory graph or dataset, reads it from several threads and writes it from one. We asked what the engine gives without a lock of its own (TSD-Q40).
+
+**How we found it.** Each cell was 20 runs, each run in a child process with a watchdog, on 49,993 triples (invented, under `example.org`, from a seed) with 1,000 ms of writing a run. A subset ran 3 times at 999,993 triples with 3,000 ms of writing. A batch retracts 100 triples that carry one generation number and asserts them with the next, and moves 50 assets between two sides of a concept hierarchy. Each reader checks one invariant of that state in one read, and a torn read is a read of a state that no whole batch gives. The readers were one thread each for a lookup (`GetTriplesWithPredicate`), a walk down `skos:broader` that counts the assets under each side, and a copy of every triple. Before the matrix, self-checks showed each reader fails on a state half way through a batch and passes on a whole one, on every target, and a deliberately unsafe toy target gave torn reads and a lost update in 3 of 3 runs. No run hung.
+
+**What the store does.** A reader beside a graph-API writer threw and read part of a batch in every run, on the plain `Graph` and on an `InMemoryDataset` written as a dataset is, by retracting on the default graph and merging a new graph through `TripleStore.Add(g, true)`, then `Flush`. Reads are the number made, with the number that were torn in brackets.
+
+| Target | Runs | Batches | Lookup | Walk | Copy | Seen |
+|---|---|---|---|---|---|---|
+| `Graph` | 20 | 2,867 | 3,839,529 (3,603,168) | 4,815 (1,753) | 78,249 (0) | exception in 20, torn read in 20 |
+| `InMemoryDataset` | 20 | 1,911 | 845,631 (741,926) | 630 (368) | 51,184 (0) | exception in 20, torn read in 20 |
+| `InMemoryDataset`, 999,993 triples | 3 | 1,667 | 482,964 (442,414) | 288 (153) | 20,647 (0) | exception in 3, torn read in 3 |
+
+The copy shows no torn read because almost every copy threw. 78,238 of 78,249 copies on the graph and 51,173 of 51,184 on the dataset raised `InvalidOperationException` ("Collection was modified"), and the 11 that finished on each were whole. The lookup raised the same exception 75,423 times on the graph and 36,820 on the dataset, and raised `NullReferenceException` inside `MultiDictionary.TryGetValue` and `BinaryTree.Find` under `TreeIndexedTripleCollection.WithPredicate`, which we read as a lookup in a tree that a write is rebalancing. We did not confirm that reading.
+
+**Why.** Nothing in the write path takes a lock. `Add` puts the triple in the main dictionary, counts it and indexes it, and `Delete` unindexes it (`Core/AbstractIndexedTripleCollection.cs:97`, `:114`, `:115`, `:150`, `:162`). The six indexes are AVL `MultiDictionary`s of `HashSet<Triple>` (`Core/TreeIndexedTripleCollection.cs:45` to `:53`), and a lookup returns the live `HashSet` of an index (for example `WithPredicate` at `:361` and `:369`), so a reader enumerates the writer's set. `Assert` of several triples loops over them one at a time (`Core/Graph.cs:203`), so a batch is many calls and a reader between two of them sees part of it. The merge of a dataset asserts triple by triple in the same way (`Core/BaseGraph.cs:572` to `:597`).
+
+**What it means for a project.** A project does not read a plain `Graph` or an `InMemoryDataset` through the graph API while any thread writes it. Catching the exception and trying again does not help, since 3,603,168 of 3,839,529 lookups on the graph saw a torn state without one. A copy taken beside a writer can itself throw. The rule that held is in TSD-140.
+
+**Limits.** One writer and three reader threads on 4 cores, one machine, workstation GC, and uniform invented data. How many reads were torn depends on how fast the readers run against the writer, so the counts of different cells are not comparable. Not seen, and not tested, on Windows, with server GC, with more cores, with a reader that holds a lookup's live `HashSet` across calls, or through `loadTurtle`, which we expect to merge as the writer above does.
+
+**Reproduce it.** From the root of hyperthunk/obrys at `6042c9d`, `dotnet run --project spikes/writer-beside-readers -c Release -- matrix --cases api-rw --variants graph,dataset`. Add `--runs 3 --duration 3000 --size 1000000` for the larger subset.
+
+### TSD-135. dotNetRDF's lock covers its query and update processors only, so SPARQL beside SPARQL was isolated in every run and each case that mixed the graph API with SPARQL failed
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and workstation GC, on 2026-12-06, by the spike `spikes/writer-beside-readers/` of the public repository hyperthunk/obrys at commit `6042c9d`. Source, read by the spike at the tag `v3.5.2`, with every path below under `Libraries/dotNetRdf.Core`. Documented in the interface remarks of `IThreadSafeDataset`.
+
+**Context.** The same question as TSD-134, with the writer or the readers going through the SPARQL processors.
+
+**How we found it.** The method of TSD-134. A SPARQL writer sends one command set of four operations (`DELETE DATA`, `DELETE DATA`, `INSERT DATA`, `INSERT DATA`) through a new `LeviathanUpdateProcessor`, then calls `Flush`. A SPARQL reader runs `COUNT`, `MIN` and `MAX` over the generation predicate (`sparql-gen`) or counts the assets per side through `GRAPH` (`sparql-sides`). With two writers, each command set also increments a shared counter inside the store with a `DELETE`/`INSERT`/`WHERE` and `BIND`, and the final state is compared with the model of the batches the writers report. A probe held the dataset's write lock on another thread, as a command set does, and ran a read of each kind.
+
+**What the store does.** SPARQL beside SPARQL showed no torn read and no lost write, for one writer beside readers and for two writers. Every case that mixed the two doors failed. Reads are the number made, with the number torn in brackets.
+
+| Case | Target | Batches | Reads | Seen |
+|---|---|---|---|---|
+| SPARQL readers, SPARQL writer | `InMemoryDataset` | 297 | `sparql-gen` 2,186 (0), `sparql-sides` 315 (0) | none seen in 20 |
+| two SPARQL writers | `InMemoryDataset` | 1,701 | none | none seen in 20 |
+| graph-API readers, SPARQL writer | `InMemoryDataset` | 629 | lookup 607,581 (248,297), walk 805 (362), copy 20,133 (0) | exception in 20, torn read in 20 |
+| SPARQL readers, graph-API writer | `InMemoryDataset` | 2,463 | `sparql-gen` 19,368 (12,314), `sparql-sides` 1,899 (35) | exception in 20, torn read in 20 |
+| graph-API writer, SPARQL writer | `InMemoryDataset` | 614 | none | exception in 20, index disagrees in 20 |
+| SPARQL readers, SPARQL writer, 999,993 triples | `InMemoryDataset` | 15 | `sparql-gen` 93 (0), `sparql-sides` 15 (0) | none seen in 3 |
+| graph-API readers, SPARQL writer, 999,993 triples | `InMemoryDataset` | 667 | lookup 444,942 (212,537), walk 366 (185), copy 9,061 (0) | exception in 3, torn read in 3 |
+
+The probe gave a graph-API read at once, reading generation 0, while the write lock was held elsewhere, and a SPARQL read that waited until the lock was released. A graph-API reader beside a SPARQL writer raised the exceptions of TSD-134, 20,122 copies and 13,163 lookups. A SPARQL reader beside a graph-API writer raised `InvalidOperationException` in `SparqlEvaluationContext.Evaluate` under `LeviathanQueryProcessor.ProcessTriplePattern` (5,036 times for `sparql-gen`, 1,603 and 245 for `sparql-sides`) and `NullReferenceException` once in `TriplePattern.Evaluate`. None of these is an `RdfException`, so a caller that catches only that type lets them through. A graph-API writer beside a SPARQL writer raised `IndexOutOfRangeException` under `MultiDictionary.Add` from both, as two graph-API writers do (TSD-136).
+
+**Why.** `LeviathanQueryProcessor` takes the dataset's read lock when the dataset is an `IThreadSafeDataset` (`Query/LeviathanQueryProcessor.cs:177`), and `LeviathanUpdateProcessor.ProcessCommandSet` holds the write lock for the whole set, flushes before and after, and exits at `:529` (`Update/LeviathanUpdateProcessor.cs:479`, `:484`, `:503`). The graph methods of `InMemoryDataset` take no lock (`Query/Datasets/InMemoryDataset.cs:266` to `:397`) and neither does its flush (`:404`), and the merge of a graph collection takes none (`Core/GraphCollection.cs:88` to `:110`). The interface remarks that nothing makes a consumer respect the lock (`Query/Datasets/IThreadSafeDataset.cs:32` to `:42`). So the lock excludes a query and an update from each other and nothing else.
+
+**What it means for a project.** A project that wants the engine's own isolation sends every read and every write through a processor on the one dataset, and then a reader sees a whole command set or none. It does not read by the graph API, merge or flush beside a processor. A project that needs the graph API takes a lock of its own around everything (TSD-140). The engine's lock is not a reason to expect the graph API to be safe.
+
+**Limits.** The SPARQL-only cells held for the command sets and queries above, in 20 runs on 49,993 triples and 3 runs on 999,993. The larger size ran 15 batches in the SPARQL case, since `sparql-sides` takes about half a second there, so that evidence is weak. Only the default `AutoCommit` and the one processor class were used. The cases with the thread-safe types are in TSD-137. How long a writer or a reader waits for the lock was not measured. One machine, 4 cores, invented data.
+
+**Reproduce it.** `dotnet run --project spikes/writer-beside-readers -c Release -- matrix --cases sparql-rw,sparql-ww,api-read-sparql-write,sparql-read-api-write,mixed-ww --variants dataset`.
+
+### TSD-136. Two graph-API writers corrupt the indexes of dotNetRDF's `Graph` and `InMemoryDataset`, and the damage is still there after the writers stop
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and workstation GC, on 2026-12-06, by the spike `spikes/writer-beside-readers/` of the public repository hyperthunk/obrys at commit `6042c9d`. Source, read by the spike at the tag `v3.5.2`, with every path below under `Libraries/dotNetRdf.Core`.
+
+**Context.** The case of TSD-134 with a second writer and no reader.
+
+**How we found it.** The method of TSD-134. Two threads each write their own 100 slots by the graph API and both increment one counter by reading it and writing it back, for 1,000 ms a run. After the writers stop, the run compares the count with a scan, six lookups with a scan, and probes every triple of the model.
+
+**What the store does.** The writers threw in every run and the indexes disagreed with the triples afterwards in nearly every run.
+
+| Target | Runs | Batches | Seen |
+|---|---|---|---|
+| `Graph` | 20 | 386 | exception in 20, index disagrees in 19 |
+| `InMemoryDataset` | 20 | 1,240 | exception in 20, index disagrees in 20 |
+| `InMemoryDataset`, 999,993 triples | 3 | 1,225 | exception in 3, index disagrees in 3 |
+
+The exceptions were `IndexOutOfRangeException` in `Dictionary.TryInsert` under `MultiDictionary.Add`, from both writers, `ArgumentException` for a duplicate key, and `NullReferenceException` in `BinaryTree.Find` under `UnindexSimple`. The disagreements the check printed include a count of 49,858 where the scan finds 49,857, a count of 46,164 where the scan finds 46,166, a count of 996,154 where the scan finds 996,155, and lookups that give 0 for a subject the scan finds with 1 or 10 triples. A lookup then gives a wrong answer where a scan of the triples gives the right one. A graph-API writer beside a SPARQL writer on the dataset did the same in 20 of 20 runs (TSD-135).
+
+**Why.** The write path takes no lock (TSD-134). Two writers change one `Dictionary` and one AVL tree at once, and the frames show the corruption inside `Dictionary.TryInsert` and the tree's `Find`. We did not trace which interleaving gives which disagreement.
+
+**What it means for a project.** A project has one writer at a time on a plain `Graph` or `InMemoryDataset`, kept by a lock of its own (TSD-140). A graph that two writers have touched is not repaired by a retry. Its count and its lookups no longer agree with its triples, so the project rebuilds it from its record of the writes. We have not tried to repair one in place.
+
+**Limits.** Two writers on 4 cores. The writers stopped early on their exceptions, since over the 20 runs on the graph writer A made 4 batches and writer B 382 in 1.4 s of writing in all. One machine, invented data, and not tested with more writers or more cores.
+
+**Reproduce it.** `dotnet run --project spikes/writer-beside-readers -c Release -- matrix --cases api-ww --variants graph,dataset`.
+
+### TSD-137. dotNetRDF's `ThreadSafeGraph`, `ThreadSafeTripleStore` and `ThreadSafeTripleCollection` lock each call and not each batch, so the exceptions stop and the torn reads and lost updates remain
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and workstation GC, on 2026-12-06, by the spike `spikes/writer-beside-readers/` of the public repository hyperthunk/obrys at commit `6042c9d`. Source, read by the spike at the tag `v3.5.2`, with every path below under `Libraries/dotNetRdf.Core`. Documented for `ThreadSafeGraph`, which "should be safe for almost any concurrent read and write access scenario" (`Core/ThreadSafeGraph.cs:37`).
+
+**Context.** Whether the library's own thread-safe types remove the need for a lock of our own. The targets were a `ThreadSafeGraph`, and an `InMemoryDataset` over a `ThreadSafeTripleStore` of `ThreadSafeGraph`s.
+
+**How we found it.** The method of TSD-134 and TSD-136, 20 runs a cell on 49,993 triples. Reads are the number made, with the number torn in brackets.
+
+**What the store does.** No exception was seen in 20 runs where every reader and writer used the graph API, and every such cell still showed torn reads or lost writes.
+
+| Case | Target | Batches | Reads | Seen |
+|---|---|---|---|---|
+| graph-API readers, graph-API writer | `ThreadSafeGraph` | 656 | lookup 36,083 (10,475), walk 149 (63), copy 109 (97) | torn read in 20 |
+| graph-API readers, graph-API writer | thread-safe dataset | 637 | lookup 92,135 (76,460), walk 88 (50), copy 110 (91) | torn read in 20 |
+| graph-API readers, SPARQL writer | thread-safe dataset | 334 | lookup 225,207 (79,238), walk 345 (184), copy 122 (55) | torn read in 20 |
+| SPARQL readers, graph-API writer | thread-safe dataset | 2,712 | `sparql-gen` 14,002 (12,666), `sparql-sides` 256 (168) | torn read in 20 |
+| two graph-API writers | `ThreadSafeGraph` | 7,592 | none | lost or extra write in 20 |
+| two graph-API writers | thread-safe dataset | 4,020 | none | lost or extra write in 20 |
+| graph-API writer, SPARQL writer | thread-safe dataset | 2,637 | none | exception in 10, lost or extra write in 10 |
+
+A lost update shows in the counter, for example one that the model puts at 429 after the batches the writers report, and that ended at 351. In the last row the graph-API writer's merge and flush raced the processor over the transaction. The exceptions were `NullReferenceException` in `GraphPersistenceWrapper.Flush` under `BaseTransactionalDataset.Flush` from the merge (7 times), `NullReferenceException` in `GraphPersistenceWrapper.Discard` under `ProcessCommandSet` (6 times), and once each an `RdfException` "graph … does not exist" from `GetModifiableGraph`, an `ArgumentNullException` "Parent cannot be null" and an `ArgumentOutOfRangeException` in `List.get_Item` under `GraphPersistenceWrapper.Flush`. SPARQL beside SPARQL on the thread-safe dataset showed none (TSD-135).
+
+**Why.** `ThreadSafeGraph` uses a `ReaderWriterLockSlim` that allows recursion (`Core/ThreadSafeGraph.cs:45`). `Assert` takes the write lock for one call (`:135` to `:146`), and `Assert` of several triples and `Retract` hold it per call (`:152`, `:170`, `:187`), never across the batch a caller makes of several calls. The lookups take the read lock (`:378` to `:528`) and `GetTriplesWithSubjectPredicate` and `GetTriplesWithPredicateObject` are not overridden. `ThreadSafeTripleCollection` takes its write lock per triple in `Add` and copies each lookup into a `List` under its read lock (`Core/ThreadSafeTripleCollection.cs:94` to `:104`, `:496` to `:509`), which is what stops the enumeration exception. `ThreadSafeTripleStore` wraps the graph collection and nothing else (`Core/ThreadSafeTripleStore.cs:32` to `:39`). A read-modify-write of the counter is two calls. The transaction of an update keeps a `List` of actions and a `TripleStore` with no lock (`Query/Datasets/BaseTransactionalDataset.cs:47`, `:48`), and the merge's flush does not take the dataset's lock, so it races the processor.
+
+**What it means for a project.** A project does not use these types to avoid a lock of its own. They remove the exceptions of a single reader and writer and leave a reader seeing half a batch and a counter losing updates. They do not make a graph-API writer safe beside a processor.
+
+**Limits.** 20 runs a cell at 49,993 triples only, not repeated at 1 million. A cell that shows "torn read" says nothing about how rare it is outside these loads, since the writer ran flat out. One machine, 4 cores, invented data.
+
+**Reproduce it.** `dotnet run --project spikes/writer-beside-readers -c Release -- matrix --variants tsgraph,tsdataset`.
+
+### TSD-138. dotNetRDF's dataset lock refuses recursion, and a processor that fails to enter it releases the hold of the caller
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores, on 2026-12-06, by probe P1 of the spike `spikes/writer-beside-readers/` of the public repository hyperthunk/obrys at commit `6042c9d`. Source, read by the spike at the tag `v3.5.2`, with every path below under `Libraries/dotNetRdf.Core`.
+
+**Context.** A caller that wants a read or a write of its own beside a processor call may take the dataset's `Lock` first, since the processors use it.
+
+**What the store does.** The probe read the policy of `InMemoryDataset.Lock` as `NoRecursion`. A query run on a thread that already held the dataset's read lock raised `LockRecursionException` ("Recursive read lock acquisitions not allowed in this mode."). An update run on a thread that already held the write lock raised `LockRecursionException` ("Recursive write lock acquisitions not allowed in this mode."). After each, the caller's lock was no longer held, and the processor had released it. One run of each, single thread.
+
+**Why.** The lock is a `ReaderWriterLockSlim` with the default policy (`Query/Datasets/InMemoryDataset.cs:113`). `LeviathanQueryProcessor` enters the read lock inside its `try` (`Query/LeviathanQueryProcessor.cs:178`, `:180`) and exits it in the `finally` (`:318`), so when entering fails the `finally` exits a hold it never took, which is the caller's. `ProcessCommandSet` enters the write lock inside its `try` (`Update/LeviathanUpdateProcessor.cs:479`) and exits at `:529` in the same way. We read the update processor's path from source and the probe ran it.
+
+**What it means for a project.** A project does not wrap a processor call in the dataset's own `Lock`. It keeps a lock of its own around the whole call and takes the dataset's lock nowhere itself (TSD-140). A project that did take the dataset's lock around a processor has already lost its hold by the time the exception reaches it.
+
+**Limits.** Two combinations were probed, a query with the read lock held and an update with the write lock held. We did not probe a query under a held write lock or an update under a held read lock. One thread, one run.
+
+**Reproduce it.** `dotnet run --project spikes/writer-beside-readers -c Release -- probes` and read P1.
+
+### TSD-139. dotNetRDF undoes a failed command set, but its earlier operations change the graph at once, so a graph-API reader can see them before the undo
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 (Leviathan, in memory) on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores, on 2026-12-06, by probe P3 and the matrix of the spike `spikes/writer-beside-readers/` of the public repository hyperthunk/obrys at commit `6042c9d`. Source, read by the spike at the tag `v3.5.2`, with every path below under `Libraries/dotNetRdf.Core`.
+
+**Context.** Whether a command set that fails half way leaves a trace, and what a graph-API reader sees in the meantime. TSD-50 records the same undo on Jena.
+
+**What the store does.** Four operations that make a whole batch were followed by a command that fails, `CREATE GRAPH` of a graph that exists, `DROP GRAPH` of one that does not, and `ADD` from one that does not. Each raised `SparqlUpdateException`, and afterwards the state was the one before the set, so the set was undone. One run of each. A reader that goes through the graph API saw part of a successful set in 20 of 20 runs (TSD-135), since each operation changes the graph at once. We did not read during a failed set, so that its earlier operations were seen before the undo follows from that and from the source and is not measured.
+
+**Why.** The graph an update modifies is a `GraphPersistenceWrapper`. Its `Assert` and `Retract` change the underlying graph at once and record an action (`Core/GraphPersistenceWrapper.cs:181`, `:210`), and `Discard` reverses the recorded actions (`:1140` to `:1166`). `BaseTransactionalDataset` has `Flush` at `:245` to `:278` and `Discard` at `:286` to `:332`. `ProcessCommandSet` discards on any exception when `AutoCommit` is on (`Update/LeviathanUpdateProcessor.cs:515`), which is the default (`Update/LeviathanUpdateOptions.cs:45`).
+
+**What it means for a project.** A project can rely on a failed command set leaving no trace once it has returned, as on a transactional store. A project does not rely on it to hide the earlier operations from a reader that does not go through a processor. Such a reader may see them, and then see them vanish.
+
+**Limits.** Three failing commands, one run each, on the default options. Not tested with `AutoCommit` off, with a failure in the first operation, or with a reader during a failed set. One machine.
+
+**Reproduce it.** `dotnet run --project spikes/writer-beside-readers -c Release -- probes` and read P3.
+
+### TSD-140. With dotNetRDF's in-memory graph and dataset, a lock of our own around every read and write held in every case, and so did a snapshot swapped at each commit, at the cost of a copy of the graph
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and workstation GC, on 2026-12-06, by the spike `spikes/writer-beside-readers/` of the public repository hyperthunk/obrys at commit `6042c9d`. Not specified.
+
+**Context.** What a project does about TSD-134 to TSD-137, and what it costs.
+
+**How we found it.** The method of TSD-134. The `locked` target is the `InMemoryDataset` with a `ReaderWriterLockSlim` of our own, taken for read around every read and for write around every write, with the update's flush inside the write. A SPARQL reader or writer takes it around the processor call and not the dataset's own lock (TSD-138). The `snapshot` target keeps a master graph, copies it into a new graph after each batch, publishes the copy with a volatile write, and has readers read the published copy and take no lock. Costs are medians of one thread with no writer, and the rates are four readers for two seconds with no writer, from one run.
+
+**What the store does.** The `locked` target showed none in every case, 20 runs a cell at 49,993 triples.
+
+| Case | Batches | Seen |
+|---|---|---|
+| graph-API readers, graph-API writer | 529 | none seen in 20 |
+| SPARQL readers, SPARQL writer | 333 | none seen in 20 |
+| graph-API readers, SPARQL writer | 379 | none seen in 20 |
+| SPARQL readers, graph-API writer | 378 | none seen in 20 |
+| two graph-API writers | 4,526 | none seen in 20 |
+| two SPARQL writers | 1,632 | none seen in 20 |
+| graph-API writer, SPARQL writer | 3,382 | none seen in 20 |
+
+At 999,993 triples, in 3 runs, four cells showed none seen in 3. They were graph-API readers beside a graph-API writer (326 batches), SPARQL readers beside a SPARQL writer (12), graph-API readers beside a SPARQL writer (199) and two graph-API writers (3,783). The `snapshot` target ran one case, graph-API readers beside one graph-API writer, with 5,000 ms of writing a run, and showed none seen in 20. It made 138 batches and 21,393,274 lookups, 54,941 walks and 661 copies. Readers wait while a write holds the lock, so the `locked` cell made 529 batches and 39,526 lookups in the case where the unlocked dataset made 1,911 batches and 845,631 lookups of which most were torn.
+
+| Target | Triples | Lookup, walk, copy (ms) | Lookups a second, walks a second, four readers | A batch by the graph API (ms) |
+|---|---|---|---|---|
+| dataset | 49,993 | 0.008, 1.701, 24.836 | 382,193, 538 | 0.616 |
+| `locked` | 49,993 | 0.003, 1.707, 22.931 | 363,592, 470 | 0.569 |
+| `snapshot` | 49,993 | 0.002, 0.340, 21.931 | 1,147,918, 6,296 | 453.922, the batch and a copy |
+| dataset | 999,993 | 0.009, 11.789, 619.728 | 535,553, 522 | 1.024 |
+| `locked` | 999,993 | 0.002, 2.362, 649.093 | 491,648, 485 | 1.915 |
+| `snapshot` | 999,993 | 0.002, 0.678, 1,236.463 | 906,562, 2,451 | 8,183.464, the batch and a copy |
+
+The snapshot read about three times as many lookups a second as the dataset at 49,993 triples. The copy of every triple into a new indexed graph took 384.023 ms and held 55 MiB, 1,148 bytes a triple, and at 999,993 triples took 10,473.306 ms and held 1,044 MiB, 1,094 bytes a triple. A copy of every triple into a list took 20.368 ms and 425.567 ms. At 999,993 triples the walk of the dataset and of the locked dataset differ by five times on the same graph and code, and the batch costs differ by about two times the other way, so these figures show the order of each cost and not a difference between the dataset and the locked one.
+
+**Why.** Our reading, not tested apart from the results above. The lock lets a write exclude every reader and every other write while readers run together, and the snapshot's readers read a graph that nothing writes after it is published, with a commit swapping a reference. The snapshot's faster walk may be because it holds every triple in one `Graph`, where the other targets read the union of two graphs through `TripleStore`, which we did not profile.
+
+**What it means for a project.** A project keeps one `ReaderWriterLockSlim` of its own, takes it for write around each batch including its flush, and for read around each read, and does not use the dataset's `Lock` or the thread-safe types (TSD-137, TSD-138). The cost per call was not separated from noise here, and a reader waits for a write. A project that cannot let readers wait publishes a snapshot, and pays a copy of the whole graph per commit, 454 ms and 55 MiB at about 50,000 triples and 8,183 ms and 1,044 MiB at about 1 million, so it suits a graph that changes rarely and is read a lot.
+
+**Limits.** Not seen in 20 runs, or 3 for the larger size, is not a proof, and runs of 1,000 ms may miss a race that needs longer. The snapshot ran only with one graph-API writer and graph-API readers. It was not run with SPARQL or with two writers, which the commit would need a lock for. Fairness, starvation and how long a writer waits under the lock were not measured, and the lock is writer-preferring. One run of the costs on one machine, 4 cores, workstation GC, not a pass condition.
+
+**Reproduce it.** `dotnet run --project spikes/writer-beside-readers -c Release -- matrix --variants locked,snapshot` and `-- costs`.
+
 ## 7. Corrections, and what they taught us
 
 ### 7.1 rdflib and the order of an update (TSD-01)
@@ -3846,7 +4038,7 @@ What we take from it. As in §7.8, a departure found in one place is a claim abo
 | TSD-Q1 | does rdflib order a lazy join's solutions deterministically | only non-lazy joins go through a `set`, so some updates may have a fixed order | read `evalLazyJoin` and probe a lazy form |  |
 | TSD-Q2 | what Oxigraph does with initial bindings, if `pyoxigraph` offers them for updates | TSD-12 holds for rdflib only | probe it |  |
 | TSD-Q3 | whether the specification's zero-length path includes a constant endpoint in no triple | TSD-08 names one store as right without checking the text. Five engines of six include it (TSD-51's addendum, 2026-11-01), Oxigraph 0.5.13 alone does not | re-read SPARQL 1.1 §18.4 |  |
-| TSD-Q4 | the isolation half of request atomicity, and whether inserting an identical statement conflicts | a model of each store's concurrency branches on both | Answered in part. TSD-73 gives the isolation half for Oxigraph 0.5.13, in memory and on disk, TSD-74 for Jena 5.1.0 in memory and on TDB2 called in process, and TSD-62 for Fuseki on TDB2. TSD-74 also finds that two writes of an identical statement do not conflict on Jena. Still to probe with concurrent writers: Oxigraph's server, rdflib and RDF4J, and whether inserting an identical statement conflicts on a store other than Jena |  |
+| TSD-Q4 | the isolation half of request atomicity, and whether inserting an identical statement conflicts | a model of each store's concurrency branches on both | Answered in part. TSD-73 gives the isolation half for Oxigraph 0.5.13, in memory and on disk, TSD-74 for Jena 5.1.0 in memory and on TDB2 called in process, and TSD-62 for Fuseki on TDB2. TSD-74 also finds that two writes of an identical statement do not conflict on Jena. Still to probe with concurrent writers: Oxigraph's server, rdflib and RDF4J, and whether inserting an identical statement conflicts on a store other than Jena. Updated 2026-12-06. TSD-135 gives the isolation half for dotNetRDF 3.5.2 in memory, for SPARQL beside SPARQL only. Two writers whose command sets each increment a counter inside the store lost no update in 20 runs on 49,993 triples, and the graph API, a merge and a flush sit outside that isolation (TSD-136, TSD-137). TSD-139 gives the undo of a failed command set, with its earlier operations visible to a graph-API reader before the undo. Not tested on dotNetRDF, and so still open: whether inserting an identical statement conflicts, other versions, other cores and persistent stores |  |
 | TSD-Q5 | why Oxigraph turns `xsd:long` into `xsd:integer` | TSD-07 is observed, not explained | read Oxigraph's literal encoding |  |
 | TSD-Q11 | whether Oxigraph groups a chain of same-precedence operators from the right in a later version, and why in 0.5.11 | TSD-17 is observed, not explained, and a renderer works around it | read the parser, try the newer releases, and report it upstream if it still holds |  |
 | TSD-Q12 | whether Fuseki shows TSD-15 to TSD-18 | they are measured on three in-process stores, and Fuseki adds an HTTP layer and perhaps a different dataset implementation | Narrowed 2026-10-27 (R-X): in-process Jena ARQ 5.1.0 shows none of them departing (TSD-15, TSD-16 in TSD-56, TSD-17 and TSD-18 in TSD-52). run the same probes against Fuseki through its endpoint |  |
@@ -3871,5 +4063,5 @@ What we take from it. As in §7.8, a departure found in one place is a claim abo
 | TSD-Q37 | why an `OPTIONAL` join to a property inside `GRAPH ?g` with `?g` from `VALUES` costs four times a plain read on Oxigraph and a `UNION` six times on rdflib (TSD-71) | a generated read must choose its form per engine until the cause is known | read each engine's plan for the two forms |  |
 | TSD-Q38 | why dotNetRDF 3.5.2 leaves the optional part unbound when the filter of an `OPTIONAL` is an `EXISTS` over a pattern that names a variable the optional part does not bind (TSD-94), and whether the exception the source suggests is the cause | a generated optional part must avoid the forms until the cause is known | catch the exception in `BaseMultiset.EvalLeftJoin` with a debugger or a patched build and read it |  |
 | TSD-Q39 | why dotNetRDF 3.5.2 takes 24 to 36 ms for `?a ex:type/skos:broader* K` when the subtree is small or the answer empty, and 25 seconds with no index, where the inverse form and the graph walk were far faster (TSD-114) | the form is the natural one for a compiled query and the cost is the same for any answer. TSD-132 timed our graph API walks and not this SPARQL form, so it does not answer this | profile the engine on the form and read the path code the spike did not read |  |
-| TSD-Q40 | how dotNetRDF 3.5.2 behaves with one writer asserting while readers walk or query the same graph or dataset | TSD-121 and the thread counts cover readers only, so a store with writers is not yet supported by a finding. TSD-133 timed a write with no reader beside it and TSD-132 reads with no writer, so neither answers it | run readers beside a writer on an in-memory dataset and compare each answer with a snapshot |  |
+| TSD-Q40 | how dotNetRDF 3.5.2 behaves with one writer asserting while readers walk or query the same graph or dataset | TSD-121 and the thread counts cover readers only, so a store with writers is not yet supported by a finding. TSD-133 timed a write with no reader beside it and TSD-132 reads with no writer, so neither answers it | Answered in part 2026-12-06 by TSD-134 to TSD-140 for the in-memory `Graph`, `TripleStore` and `InMemoryDataset` on 4 cores at 49,993 and 999,993 triples. The graph API beside a writer throws and gives torn reads, SPARQL beside SPARQL is isolated, the thread-safe types do not help, and a lock of our own or a snapshot held in every run. Still open: 5 million triples (TSD-124 sizes), more cores, Windows, server GC, other versions, readers that hold a lookup's live set across calls, `loadTurtle` as the writer, the snapshot with SPARQL or two writers, how long a writer or a reader waits under the lock, and persistent or remote stores. rerun the matrix on each of them | TSD-134 to TSD-140, for the scope named |
 | TSD-Q41 | why dotNetRDF 3.5.2 gives the right answer for `FILTER NOT EXISTS { ?s ex:p+ ex:a }` after a `VALUES` row, where nothing leads to `ex:a`, and the wrong one for `ASK { FILTER NOT EXISTS { ?o skos:broader+ ex:a } }` (TSD-112's note) | a project cannot yet say which uses of `+` with a constant end inside `EXISTS` are safe, so it avoids all of them | reduce the two forms towards each other, one change at a time |  |
