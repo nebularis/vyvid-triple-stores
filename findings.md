@@ -6,7 +6,7 @@
 
 **Status:** a living record, begun 2026-10-13 from work on generated SPARQL Update operations. Read it before relying on how a store behaves, and add to it when you find something.
 
-**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-123 (TSD-122 first by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
+**Stores covered:** rdflib 7.6.0 and Oxigraph 0.5.11 (through `pyoxigraph`), Oxigraph 0.5.12 for the findings a test suite probes, of which TSD-01 and TSD-17 changed (R-H), and Oxigraph 0.5.13 for TSD-40, TSD-41 and TSD-43. Apache Jena ARQ 5.1.0 is covered for TSD-15, TSD-16, TSD-25 to TSD-27, TSD-34, TSD-42, TSD-43, TSD-50 to TSD-54, TSD-56, TSD-57, TSD-60 and TSD-61, run in process through a small Java test harness on an in-memory transactional dataset (`DatasetFactory.createTxnMem()`). Apache Jena ARQ 6.2.0 in memory is covered for TSD-76. Oxigraph 0.5.13 and rdflib 7.6.0 are covered for TSD-77 to TSD-79. dotNetRDF 3.5.2 (Leviathan, in memory) on .NET 10 is covered for TSD-81 to TSD-91 and TSD-94 to TSD-133 (TSD-122 first by a scratch probe), with rdflib 7.6.0 and Oxigraph 0.5.13 run beside it for the addendum of TSD-82, for TSD-94 to TSD-97, for TSD-101 and for the nested `EXISTS` of TSD-102. Oxigraph 0.5.13 is covered for TSD-92 and TSD-93, and Jena ARQ 5.1.0 for TSD-92. Jena TDB2 and Fuseki appear in TSD-42, TSD-44, TSD-62, TSD-65 and TSD-66. Each finding names the versions it was seen on. A finding holds for those versions only, until it is checked again. **Tools above a store covered:** pySHACL 0.40.1, which validates shapes on rdflib (TSD-23, TSD-24, TSD-31). TSD-22 to TSD-33 are about the cost of running queries and shapes, and the query rules say which of them are properties of rdflib or pySHACL and which hold anywhere.
 
 ## Contents
 
@@ -281,6 +281,16 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-121](#tsd-121-dotnetrdf-throws-when-a-triple-is-asserted-while-a-lookup-of-the-graph-is-enumerated) | asserting a triple while a lookup is enumerated | not specified | not tested | not tested. **dotNetRDF 3.5.2: `InvalidOperationException`. Retracting threw nothing** | Observed |
 | [TSD-122](#tsd-122-dotnetrdfs-parser-throws-nullreferenceexception-for-an-exists-inside-an-expression-when-an-expression-inside-it-uses-a-prefixed-name) | `BIND(IF(EXISTS { … FILTER(?t != ex:none) }, …))` or `FILTER(EXISTS { … })`, a prefixed name in an expression inside the `EXISTS` | parses | not tested | not tested. **dotNetRDF 3.5.2: ✘ `NullReferenceException` from the parser. Full IRIs parse** | Observed |
 | [TSD-123](#tsd-123-dotnetrdf-gives-exists-the-wrong-answer-for-a-solution-that-leaves-one-of-its-variables-unbound-and-the-answer-depends-on-the-other-solutions) | `IF(EXISTS { ?u ex:p ?t }, …)` for a solution that leaves `?t` unbound, after an `OPTIONAL` | each solution substituted on its own | not tested | not tested. **dotNetRDF 3.5.2: ✘ wrong for that solution, and right only when another solution binds `?t` to a term the pattern reaches** | Observed, Documented |
+| [TSD-124](#tsd-124-dotnetrdfs-default-in-memory-graph-takes-about-128-kb-of-heap-a-triple-60-gib-at-5-million-triples-and-a-peak-working-set-of-70-to-82-gib-while-loading) | the heap of the default graph | not specified | not tested | not tested. **dotNetRDF 3.5.2: about 1.28 KB a triple, 6.0 GiB at 5 million triples, peak working set 7.0 to 8.2 GiB** | Observed |
+| [TSD-125](#tsd-125-dotnetrdfs-in-memory-graph-takes-about-twice-the-heap-when-each-triple-has-its-own-node-objects-instead-of-one-node-per-distinct-term) | a node object per term against per triple | not specified | not tested | not tested. **dotNetRDF 3.5.2: about twice the heap without sharing, 2,499 bytes a triple against 1,319 at 1 million** | Observed |
+| [TSD-126](#tsd-126-dotnetrdfs-cheaper-triple-collections-take-509-737-or-295-bytes-a-triple-at-5-million-against-1279-and-each-makes-a-different-lookup-scan-the-store) | cheaper triple collections | not specified | not tested | not tested. **dotNetRDF 3.5.2: three, pairs and none take 509, 737 and 295 bytes a triple at 5 million, and each makes a lookup scan the store** | Observed |
+| [TSD-127](#tsd-127-dotnetrdfs-scapegoat-trees-for-the-pair-indexes-gain-nothing-over-the-default-avl-trees-and-take-more-memory) | scapegoat trees for the pair indexes | not specified | not tested | not tested. **dotNetRDF 3.5.2: no faster, larger than AVL** | Observed |
+| [TSD-128](#tsd-128-dotnetrdf-rebuilds-5-million-triples-in-about-80-s-from-a-log-129-s-from-n-quads-and-59-s-from-a-binary-snapshot-in-time-that-is-linear-in-the-triples) | rebuilding the graph from a log, N-Quads or a snapshot | not specified | not tested | not tested. **dotNetRDF 3.5.2: 5 million triples in 79.8 s by log, 128.7 s by N-Quads, 58.9 s by snapshot** | Observed |
+| [TSD-129](#tsd-129-a-binary-snapshot-loads-dotnetrdfs-graph-about-13-times-faster-than-a-replay-of-the-same-state-and-gzip-changes-the-time-of-none-of-the-forms) | a snapshot against a replay, and gzip | not specified | not tested | not tested. **dotNetRDF 3.5.2: snapshot about 1.3 times faster, gzip changes no time** | Observed |
+| [TSD-130](#tsd-130-most-of-the-time-of-an-indexed-load-of-dotnetrdfs-graph-is-index-building-and-garbage-collection-pause-and-fewer-indexes-load-faster) | where a load spends its time | not specified | not tested | not tested. **dotNetRDF 3.5.2: 40 to 50 percent GC pause, the rest mostly index building, fewer indexes load faster** | Observed |
+| [TSD-131](#tsd-131-server-gc-cut-the-bulk-load-of-dotnetrdfs-graph-from-80-s-to-51-s-at-5-million-triples-where-a-larger-gen0-budget-helped-a-little-and-non-concurrent-gc-did-nothing-consistent) | GC settings for a bulk load | not specified | not tested | not tested. **dotNetRDF 3.5.2: server GC 50.8 s against 79.8 s for the 5 million replay** | Observed |
+| [TSD-132](#tsd-132-dotnetrdfs-lookups-and-walks-over-the-loaded-graph-grow-with-what-they-return-and-not-with-the-size-of-the-graph) | reads over a loaded graph | not specified | not tested | not tested. **dotNetRDF 3.5.2: microseconds for a lookup, grows with what a walk returns and not with the graph** | Observed |
+| [TSD-133](#tsd-133-dotnetrdfs-assert-and-retract-of-100-quads-stay-near-half-a-millisecond-from-1-to-5-million-triples) | assert and retract of 100 quads | not specified | not tested | not tested. **dotNetRDF 3.5.2: about half a millisecond from 1 to 5 million triples** | Observed |
 
 ## 6. The findings
 
@@ -3502,6 +3512,264 @@ The answer for `ex:z` is wrong when no other solution binds `?t` to `ex:o2` and 
 
 **Reproduce it.** Load the data above and run each query. Or run `dotnet run --project spikes/property-paths-skos-hierarchy -c Release` from the root of hyperthunk/obrys at `4f12aa8` and read reproduction N2.
 
+### TSD-124. dotNetRDF's default in-memory graph takes about 1.28 KB of heap a triple, 6.0 GiB at 5 million triples, and a peak working set of 7.0 to 8.2 GiB while loading
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 (the in-memory `TripleStore` and `Graph`) on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. The collection is the one TSD-114 read from source. Not specified, since the collections are the library's own.
+
+**Context.** Whether the in-memory graph is workable at one to five million triples, and what a host has to provide for it.
+
+**What the store does.** The default collection of `new Graph()` is `TreeIndexedTripleCollection` with six indexes (subject, predicate, object and the three pairs). Bytes per triple are the managed heap after two forced full, compacting collections, less the heap before the load, over the final triples. A MiB is 1,048,576 bytes. The runs used workstation, concurrent GC, with one node object per distinct term.
+
+| Triples | Loaded by | Heap | Bytes per triple | Working set | Peak working set |
+|---|---|---|---|---|---|
+| 1,000,009 | log replay | 1,258 MiB | 1,319 | 1,618 MiB | 1,653 MiB |
+| 1,000,009 | library N-Quads | 1,359 MiB | 1,425 | 1,542 MiB | 1,545 MiB |
+| 1,000,009 | binary snapshot | 1,255 MiB | 1,317 | 1,742 MiB | 1,743 MiB |
+| 2,500,009 | log replay | 3,055 MiB | 1,282 | 3,555 MiB | 3,788 MiB |
+| 2,500,009 | library N-Quads | 3,313 MiB | 1,390 | 3,597 MiB | 3,652 MiB |
+| 2,500,009 | binary snapshot | 3,053 MiB | 1,281 | 4,030 MiB | 4,049 MiB |
+| 5,000,009 | log replay | 6,098 MiB | 1,279 | 6,996 MiB | 7,467 MiB |
+| 5,000,009 | library N-Quads | 6,617 MiB | 1,388 | 7,110 MiB | 7,143 MiB |
+| 5,000,009 | binary snapshot | 6,096 MiB | 1,279 | 8,268 MiB | 8,277 MiB |
+
+Memory grows linearly. The working set after a load from a stream stays above the heap, since the collector keeps memory it freed during the load, and the binary load ends 2 GiB above its heap at 5 million. Nothing failed on memory at any size. The largest process peaked at 8.2 GiB, and the machine had 15.7 GiB installed with 10,255 MiB reported by the runtime as available to it.
+
+**Why.** Each triple is held in six indexes (TSD-114). We did not break the bytes down further.
+
+**What it means for a project.** A project budgets about 1.3 KB of live heap a triple for the default collection on data like this, which is 6.0 GiB of heap for 5 million triples and a peak working set of 7.0 to 8.2 GiB while loading. A host that cannot give a process 9 GiB cannot hold 5 million triples in the default collection. The cheaper collections are in TSD-126.
+
+**Limits.** One run for each cell. The data is uniform and invented, with ten triples an asset, unique labels and serial numbers, no blank nodes and no long literals, so a real store with skew, long literals or blank nodes can differ. The figure is a live heap after a forced collection and leaves out the collector's own overhead. We did not run under a smaller memory limit, so a container limit may behave differently from what we saw.
+
+**Reproduce it.** Run the spike's `all` command from `spikes/five-million-triples/` of the repository and read the memory lines of each load. One size takes `all --sizes 1000000`.
+
+### TSD-125. dotNetRDF's in-memory graph takes about twice the heap when each triple has its own node objects instead of one node per distinct term
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. Not specified.
+
+**Context.** The loaders we wrote share one node object per distinct term through a dictionary, and we asked what the sharing is worth.
+
+**What the store does.** Replaying the log of 1,000,009 quads without the dictionary, so that each triple has its own nodes, left a heap of 2,383 MiB (2,499 bytes a triple) and a peak working set of 2,982 MiB. The replay with shared nodes (TSD-124) left 1,258 MiB (1,319 bytes a triple) and a peak working set of 1,653 MiB. Holding the replay's term dictionary after the load added 53 MiB at 1 million triples, 125 MiB at 2.5 million and 252 MiB at 5 million. The library's own N-Quads parser ended 8 percent above the shared form (TSD-124), and we did not inspect how much it shares.
+
+**Why.** Our hypothesis is that the graph keeps the node objects it is given, so a node made again for each triple is kept again for each triple. We did not read the library's code for this.
+
+**What it means for a project.** A project that builds triples itself makes one node object for each distinct term and reuses it. A project that keeps the dictionary to share nodes with later writes pays for it, 252 MiB at 5 million in our data.
+
+**Limits.** The unshared form ran once, at 1 million triples only. The same uniform invented data as TSD-124, with small pools of owners, sites and statuses, so the saving depends on how often terms repeat in other data.
+
+**Reproduce it.** After `gen 1000000`, `load 1000000 log indexed --reads none` and the same with `--intern off`, and compare the heap.
+
+### TSD-126. dotNetRDF's cheaper triple collections take 509, 737 or 295 bytes a triple at 5 million against 1,279, and each makes a different lookup scan the store
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. The constructors are in the spike's `Loaders.cs`. Not specified.
+
+**Context.** Whether a setting with fewer indexes saves enough memory to matter, and what a reader loses.
+
+**What the store does.** Each row held the same quads, which a digest of every quad confirmed. All were loaded from the binary snapshot. Bytes per triple are at 1, 2.5 and 5 million triples.
+
+| Collection | Indexes | Bytes per triple | Load at 5 million | What a reader loses |
+|---|---|---|---|---|
+| `indexed`, the default | six, AVL trees | 1,317 / 1,281 / 1,279 | 58.9 s | nothing |
+| `three`, `TreeIndexedTripleCollection(false)` | subject, predicate, object | 516 / 511 / 509 | 25.9 s | a pair lookup scans one single-term index |
+| `pairs`, `TreeIndexedTripleCollection(false, false, false, true, false, true, MultiDictionaryMode.Avl)` | subject-predicate and predicate-object | 770 / 738 / 737 | 34.6 s | a lookup by subject alone or by object alone scans the store |
+| `none`, `NonIndexedGraph` | none | 305 / 294 / 295 | 12.7 s | every lookup scans |
+
+Median milliseconds of one read at 5 million triples. The `indexed` column is the store loaded from the snapshot. These runs took few samples and no warm-up, the level 2 row is one concept for `three` and `pairs` where `indexed` took 30 concepts, and `none` took three samples and no wide subtree, so compare the order of magnitude only.
+
+| Read | `indexed` | `three` | `pairs` | `none` |
+|---|---|---|---|---|
+| ancestors of a concept | 0.082 | 0.100 | 0.149 | 14,798 |
+| assets under a level 7 concept | 0.115 | 87.9 | 0.104 | 8,724 |
+| assets under a level 4 concept | 1.610 | 1,564 | 1.828 | not run |
+| assets under a level 2 concept | 22.2 | 43,132 | 64.9 | not run |
+| subject and predicate | 0.007 | 0.018 | 0.014 | 1,083 |
+| predicate and object, owner | 0.019 | 53.8 | 0.076 | 2,148 |
+| predicate and object, `classifiedAs` | 0.014 | 71.4 | 0.026 | 2,082 |
+| subject alone, an asset | 0.009 | 0.012 | 1,340 | 1,217 |
+| object alone, a concept | 0.017 | 0.020 | 2,636 | 2,360 |
+
+The `three` setting keeps about 40 percent of the default's memory and still scans for the pair lookups a walk down a hierarchy makes, so the top subtree took 43 s at 5 million. The `pairs` setting keeps 58 percent and answered every walk and pair lookup of the spike in the same order of magnitude as the default or a few times slower, with the single-term lookups the cost, 1.3 s by subject and 2.6 s by object. With no index a single lookup at 5 million takes about a second. The runs at 1 and 2.5 million followed the same pattern, and we did not copy them here.
+
+**Why.** The lookups follow the indexes the library has, as TSD-114 read from source. The `three` setting is the one that TSD-114 calls "no pair indexes".
+
+**What it means for a project.** A project whose reads are all by subject and predicate or by predicate and object can take the `pairs` collection, 3.4 GiB of heap at 5 million against 6.0 GiB. A project that also looks up by subject alone or by object alone keeps the default. The `three` collection is the worse of the two cheaper settings for reads that use pairs. The full set of a project's lookups has to be known first, and we checked only the reads of one evaluator.
+
+**Limits.** One run for each cell, the light read protocol above, and the uniform invented data of TSD-124.
+
+**Reproduce it.** `load 5000000 bin pairs --reads full` after `gen 5000000`, with the collection name from the table.
+
+### TSD-127. dotNetRDF's scapegoat trees for the pair indexes gain nothing over the default AVL trees and take more memory
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. Not specified.
+
+**Context.** The `TreeIndexedTripleCollection` takes a mode for its multi-dictionaries, and we tried the scapegoat mode in place of AVL for the pair indexes.
+
+**What the store does.** Loaded from the binary snapshot with six indexes, the `scapegoat` collection (`MultiDictionaryMode.Scapegoat`, full indexing) took 1,392, 1,355 and 1,352 bytes a triple at 1, 2.5 and 5 million, where the default took 1,317, 1,281 and 1,279. The load at 5 million took 62.1 s against 58.9 s, so it was no faster. A reader loses nothing and gains nothing.
+
+**Why.** Not read from source.
+
+**What it means for a project.** A project leaves the mode at its default.
+
+**Limits.** One run for each cell, and only the load and the memory were compared. The record gives no read figures for it.
+
+**Reproduce it.** `load 5000000 bin scapegoat --reads none` after `gen 5000000`.
+
+### TSD-128. dotNetRDF rebuilds 5 million triples in about 80 s from a log, 129 s from N-Quads and 59 s from a binary snapshot, in time that is linear in the triples
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. Not specified.
+
+**Context.** How long a process takes to rebuild the in-memory graph at start, from a log of changes and from a snapshot.
+
+**What the store does.** Each load ran in its own process into the default collection with workstation, concurrent GC. The log is a file of entries `BEGIN n`, lines `+` or `-` for each quad and `COMMIT n`, with batches of 1 to about 500 quads and about 3 percent of its lines removals. Replay shares one node per distinct term, and calls `Assert` and `Retract`. The N-Quads were read by the library's `NQuadsParser`. The binary snapshot is our own, a term dictionary followed by four varint term numbers a quad. For every row the loaded store held exactly the generated quads, by count and a digest of every quad.
+
+| Triples | From | Time | Final triples per second | GC pause in it | File |
+|---|---|---|---|---|---|
+| 1,000,009 | log (8,159 entries, 1,030,203 asserts, 30,194 retracts) | 15.5 s | 64,400 (68,300 lines/s) | 7.8 s | 143.0 MiB |
+| 1,000,009 | N-Quads, library parser | 24.8 s | 40,300 | 12.1 s | 132.9 MiB |
+| 1,000,009 | binary snapshot | 10.8 s | 92,300 | 4.3 s | 16.7 MiB |
+| 2,500,009 | log (20,589 entries, 2,575,067 asserts, 75,058 retracts) | 40.7 s | 61,500 (65,200 lines/s) | 20.5 s | 359.0 MiB |
+| 2,500,009 | N-Quads, library parser | 63.7 s | 39,300 | 31.9 s | 333.6 MiB |
+| 2,500,009 | binary snapshot | 27.8 s | 89,900 | 12.6 s | 41.3 MiB |
+| 5,000,009 | log (40,927 entries, 5,150,087 asserts, 150,078 retracts) | 79.8 s | 62,700 (66,500 lines/s) | 39.1 s | 719.2 MiB |
+| 5,000,009 | N-Quads, library parser | 128.7 s | 38,900 | 63.6 s | 668.2 MiB |
+| 5,000,009 | binary snapshot | 58.9 s | 84,900 | 24.8 s | 82.4 MiB |
+
+The library's N-Quads parser was the slowest of the forms. Load time scales linearly with the triples under every setting we ran. The gzipped forms are in TSD-129, and the time by GC setting in TSD-131.
+
+**Why.** TSD-130 says where the time goes.
+
+**What it means for a project.** A project plans a start-up of about 80 s for 5 million triples by replay with the default settings, 61,000 to 64,000 final triples a second, and does not use the library's N-Quads parser for a large start-up.
+
+**Limits.** One run for each cell, and we did not repeat a load to see its spread. The log was read from a file, so a log in a relational database adds the cost of reading rows and decoding values, which we did not measure, and our own line parser is much cheaper than the graph. The log held no history beyond the removals above. The quads were asserted in ascending order of asset number, and another order may change the speed of the tree indexes, which we did not try. The uniform invented data of TSD-124.
+
+**Reproduce it.** `gen 5000000` and then `load 5000000 log` and the sources `nq` and `bin` of the README.
+
+### TSD-129. A binary snapshot loads dotNetRDF's graph about 1.3 times faster than a replay of the same state, and gzip changes the time of none of the forms
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. Not specified.
+
+**Context.** Whether a snapshot is worth keeping beside a log, and whether compressing it costs time.
+
+**What the store does.** At 5,000,009 triples the binary snapshot loaded in 58.9 s against 79.8 s for the log replay of the same final state (TSD-128), so it was about 1.3 times faster. Under server GC the figures were 40.3 s against 50.8 s (TSD-131). Both end in the same assertions into the same indexes. The gzipped forms followed the plain ones.
+
+| Triples | N-Quads | gzip N-Quads | binary snapshot | gzip binary snapshot |
+|---|---|---|---|---|
+| 1,000,009 | 24.8 s | 24.4 s | 10.8 s | 10.7 s |
+| 2,500,009 | 63.7 s | 62.0 s | 27.8 s | 27.1 s |
+| 5,000,009 | 128.7 s | 127.6 s | 58.9 s | 61.5 s |
+
+The file at 5 million is 82.4 MiB for the binary snapshot, 29.0 MiB gzipped, 668.2 MiB for N-Quads and 39.5 MiB for gzipped N-Quads. Reading and decoding the log lines and making the nodes, with no graph, took 2.3 s at 1 million, 4.7 s at 2.5 million and 9.0 s at 5 million, between 457,000 and 590,000 lines a second.
+
+**Why.** TSD-130.
+
+**What it means for a project.** A snapshot saves the history a log carries and not the loading. The replay time rises by about 15 s for each million lines on the default collector and about 10 s under server GC, so replay is bounded by the length of the log and not by the state. A log ten times longer than the state would take about 13 minutes at 5 million triples on the default collector, by that rate, which we did not run. That is the case for a snapshot. A snapshot at an entry number plus a replay of the tail after it bounds the start-up by the tail, which we did not run either. Compress a snapshot to save space and not to save time.
+
+**Limits.** One run for each cell, and a single measurement for the figure of 1.3 times, at 5 million triples. The log of 5 million triples had about as many lines as the final quads, so the long log above is an extrapolation. The log was read from a file (TSD-128).
+
+**Reproduce it.** Load the sources `log`, `bin` and `bingz` of the README at one size and compare.
+
+### TSD-130. Most of the time of an indexed load of dotNetRDF's graph is index building and garbage collection pause, and fewer indexes load faster
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. Not specified. The split is read from the timings and not profiled.
+
+**Context.** Where the time of TSD-128 goes, so that a project knows what can be moved.
+
+**What the store does.** Between 40 and 50 percent of every indexed load was garbage collection pause. A replay with no graph, which reads and decodes the log lines and makes the nodes, took 9.0 s at 5 million triples against 79.8 s for the replay with the graph, and the rest of a replay is `Assert` and `Retract` into six indexes and the collections they cause. A snapshot therefore saves little of that. Loading the binary snapshot at 5 million triples took less with fewer indexes.
+
+| Collection | Binary load at 5,000,009 triples |
+|---|---|
+| `indexed`, six indexes | 58.9 s |
+| `pairs`, two indexes | 34.6 s |
+| `three`, three indexes | 25.9 s |
+| `none`, no index | 12.7 s |
+
+An assert of 100 quads on a graph with no index took 0.067 ms at 5 million triples where the default took 0.543 ms (median, TSD-133), so most of the cost of an assert is index upkeep.
+
+**Why.** The mechanism is not read from source. The figures fit the cost being in the indexes and the collector.
+
+**What it means for a project.** The start-up time can be moved by the GC setting (TSD-131) and by the number of indexes (TSD-126), and the second is paid for in reads.
+
+**Limits.** One run for each cell. We did not profile, so the share of the pause is not split between the index trees and the garbage the nodes and sets make.
+
+**Reproduce it.** Load the source `bin` into each collection at one size and read the time and the pause of each load line.
+
+### TSD-131. Server GC cut the bulk load of dotNetRDF's graph from 80 s to 51 s at 5 million triples, where a larger gen0 budget helped a little and non-concurrent GC did nothing consistent
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. Not specified.
+
+**Context.** Whether a runtime setting moves the start-up time of TSD-128.
+
+**What the store does.** Default collection, load into a fresh process, each cell one run. Workstation concurrent is the default.
+
+| Triples | From | Workstation, concurrent (default) | Server | Workstation, not concurrent | `GCgen0size` of 512 MiB |
+|---|---|---|---|---|---|
+| 2,500,009 | log | 40.7 s, pause 20.5 s | 24.6 s, pause 6.7 s | 36.8 s, pause 20.5 s | 36.8 s, pause 17.0 s |
+| 2,500,009 | binary | 27.8 s, pause 12.6 s | 20.7 s, pause 5.8 s | 29.5 s, pause 16.4 s | 25.6 s, pause 9.7 s |
+| 5,000,009 | log | 79.8 s, pause 39.1 s | 50.8 s, pause 13.1 s | not run | not run |
+| 5,000,009 | binary | 58.9 s, pause 24.8 s | 40.3 s, pause 9.0 s | not run | not run |
+
+Server GC peaked at a working set of 7,805 MiB for the 5 million replay (7,467 MiB under workstation) and 8,228 MiB for the 5 million binary load (8,277 MiB).
+
+**Why.** Not read from source. The pause fell most under server GC, in line with TSD-130.
+
+**What it means for a project.** A project that loads in bulk on a host with several cores sets server GC for that process, `DOTNET_gcServer=1` in its environment, and took the pause of the 5 million replay from 39.1 s to 13.1 s, with a peak working set of 7,805 MiB against 7,467 MiB. Fewer indexes cut the load time further (TSD-126), at a cost in reads.
+
+**Limits.** The 4 cores of one machine. One run for each cell. The `GCgen0size` and non-concurrent settings were run at 2.5 million triples only, and the 512 MiB budget may behave differently at other sizes. Server GC was measured for a bulk load and not for a long running service, and we did not measure its effect on the reads or the writes of TSD-132 and TSD-133.
+
+**Reproduce it.** Set `DOTNET_gcServer=1` in the environment of a load command, as the README says.
+
+### TSD-132. dotNetRDF's lookups and walks over the loaded graph grow with what they return and not with the size of the graph
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. The reads are the walks of the spike `spikes/graph-api-versus-sparql/` of TSD-114. Not specified.
+
+**Context.** What the reads of an evaluator cost on a loaded graph at one to five million triples.
+
+**What the store does.** The reads go through the `TripleStore` methods over the union view of seven graphs, on the default collection, with the store rebuilt by log replay. The walk is breadth first over asserted triples with a visited set, one or more steps, ignores objects that are not IRIs and uses no reasoner. These are our walks over the graph API and not SPARQL. Each call was timed alone after a warm-up and fully enumerated. The ancestor, assets-under and lookup results were compared with tables the generator keeps. The samples were 300 concepts for ancestors, 30 concepts at each level for assets under (three passes), and 5,000 assets, 300 owners and 1,000 concepts for the lookups. The store loaded from the snapshot gave the same figures within noise. Median and 95th percentile of one call, in milliseconds.
+
+| Read (mean rows returned at 1M / 2.5M / 5M) | 1M median, p95 | 2.5M median, p95 | 5M median, p95 |
+|---|---|---|---|
+| ancestors of a concept (8) | 0.084, 0.152 | 0.085, 0.186 | 0.072, 0.136 |
+| assets typed at or beneath a level 2 concept (6,746 / 17,094 / 34,327) | 7.674, 23.641 | 11.524, 29.564 | 17.359, 44.514 |
+| the same for a level 4 concept (707 / 1,800 / 3,612) | 0.499, 1.689 | 0.767, 2.518 | 1.225, 4.144 |
+| the same for a level 7 concept (60 / 153 / 306) | 0.028, 0.080 | 0.057, 0.154 | 0.078, 0.179 |
+| subject and predicate, an asset's owner (1) | 0.006, 0.008 | 0.007, 0.009 | 0.007, 0.008 |
+| predicate and object, the assets of an owner (197 / 495 / 996) | 0.014, 0.018 | 0.015, 0.021 | 0.021, 0.026 |
+| predicate and object, the assets of a concept (25 / 63 / 125) | 0.012, 0.014 | 0.014, 0.018 | 0.014, 0.017 |
+| subject and predicate, a concept's broader (1) | 0.005, 0.007 | 0.005, 0.007 | 0.006, 0.007 |
+
+A lookup stays in microseconds, and a walk grows with the size of what it returns. The assets under a top-level concept at 5 million returned 34,000 assets in a median of 17 ms.
+
+**Why.** The lookups are served by the indexes of TSD-114, and the work of a walk is the rows it visits.
+
+**What it means for a project.** A project reads a loaded graph of this size through the graph API without a per-read cost that depends on the graph size, as long as the collection has the indexes the read needs (TSD-126). It does not bear on SPARQL, and TSD-Q39 about a slow SPARQL form remains open.
+
+**Limits.** The reads were timed in one thread through the union view, with the enumeration inside each call, and the walks allocate, so a collection during a call lands in the tail and a p95 includes some pauses. One run, on uniform invented data with a vocabulary of 3,987 concepts, and a vocabulary of 100,000 concepts was not tried. We did not run SPARQL against the loaded graph. No writer ran beside the reads, so TSD-Q40 stays open.
+
+**Reproduce it.** `load 5000000 log --reads full` after `gen 5000000`.
+
+### TSD-133. dotNetRDF's assert and retract of 100 quads stay near half a millisecond from 1 to 5 million triples
+
+**Evidence:** Observed on dotNetRdf.Core 3.5.2 on .NET 10 (SDK 10.0.404, runtime 10.0.15) on Linux with 4 cores and 16 GB, on 2026-12-05, by the spike `spikes/five-million-triples/` of the public repository hyperthunk/obrys at commit `b5ab5ab`. Not specified.
+
+**Context.** What a small write costs beside a large graph.
+
+**What the store does.** On the default collection, 50 batches of 100 quads (ten new assets, so up to six graphs) were asserted and then retracted at full size, each by graph. The retraction used separate node objects with the same values. Median and 95th percentile in milliseconds over the 50 batches.
+
+| Triples | Assert | Retract |
+|---|---|---|
+| 1,000,009 | 0.427, 0.468 | 0.423, 0.451 |
+| 2,500,009 | 0.549, 0.606 | 0.773, 0.869 |
+| 5,000,009 | 0.543, 0.651 | 0.333, 0.451 |
+
+After the batches the count and the digest of every quad were unchanged at every size. On a graph with no index the same batch took 0.067 ms to assert at 5 million triples (TSD-130).
+
+**Why.** Most of the cost is index upkeep (TSD-130).
+
+**What it means for a project.** A project sees no slowing of a small write as the graph grows to 5 million triples, for a writer with no reader beside it.
+
+**Limits.** One thread, so no reader or other writer ran beside it, and TSD-Q40 about a writer beside readers is not answered. The batches were new assets. Server GC and the cheaper collections were not run for writes. The uniform invented data of TSD-124.
+
+**Reproduce it.** `load 5000000 log --reads full` after `gen 5000000`, which runs the write test after the reads.
+
 ## 7. Corrections, and what they taught us
 
 ### 7.1 rdflib and the order of an update (TSD-01)
@@ -3602,6 +3870,6 @@ What we take from it. As in §7.8, a departure found in one place is a claim abo
 | TSD-Q36 | why RDF4J 6.1.0 fills an update's templates with every variable unbound when its `WHERE` holds a path with `?` or `*`, and whether `+`, a later release or an upstream report bears on it | every generated composite operation is wrong on RDF4J (TSD-67's addendum). Isolated 2026-11-01 to the path, with `OPTIONAL` and the transaction ruled out | read `SailUpdateExecutor` and the path evaluation at the tag `6.1.0`, probe `+` and the smallest update that fails, search the upstream tracker, and rerun the JVM benchmark on a later RDF4J |  |
 | TSD-Q37 | why an `OPTIONAL` join to a property inside `GRAPH ?g` with `?g` from `VALUES` costs four times a plain read on Oxigraph and a `UNION` six times on rdflib (TSD-71) | a generated read must choose its form per engine until the cause is known | read each engine's plan for the two forms |  |
 | TSD-Q38 | why dotNetRDF 3.5.2 leaves the optional part unbound when the filter of an `OPTIONAL` is an `EXISTS` over a pattern that names a variable the optional part does not bind (TSD-94), and whether the exception the source suggests is the cause | a generated optional part must avoid the forms until the cause is known | catch the exception in `BaseMultiset.EvalLeftJoin` with a debugger or a patched build and read it |  |
-| TSD-Q39 | why dotNetRDF 3.5.2 takes 24 to 36 ms for `?a ex:type/skos:broader* K` when the subtree is small or the answer empty, and 25 seconds with no index, where the inverse form and the graph walk were far faster (TSD-114) | the form is the natural one for a compiled query and the cost is the same for any answer | profile the engine on the form and read the path code the spike did not read |  |
-| TSD-Q40 | how dotNetRDF 3.5.2 behaves with one writer asserting while readers walk or query the same graph or dataset | TSD-121 and the thread counts cover readers only, so a store with writers is not yet supported by a finding | run readers beside a writer on an in-memory dataset and compare each answer with a snapshot |  |
+| TSD-Q39 | why dotNetRDF 3.5.2 takes 24 to 36 ms for `?a ex:type/skos:broader* K` when the subtree is small or the answer empty, and 25 seconds with no index, where the inverse form and the graph walk were far faster (TSD-114) | the form is the natural one for a compiled query and the cost is the same for any answer. TSD-132 timed our graph API walks and not this SPARQL form, so it does not answer this | profile the engine on the form and read the path code the spike did not read |  |
+| TSD-Q40 | how dotNetRDF 3.5.2 behaves with one writer asserting while readers walk or query the same graph or dataset | TSD-121 and the thread counts cover readers only, so a store with writers is not yet supported by a finding. TSD-133 timed a write with no reader beside it and TSD-132 reads with no writer, so neither answers it | run readers beside a writer on an in-memory dataset and compare each answer with a snapshot |  |
 | TSD-Q41 | why dotNetRDF 3.5.2 gives the right answer for `FILTER NOT EXISTS { ?s ex:p+ ex:a }` after a `VALUES` row, where nothing leads to `ex:a`, and the wrong one for `ASK { FILTER NOT EXISTS { ?o skos:broader+ ex:a } }` (TSD-112's note) | a project cannot yet say which uses of `+` with a constant end inside `EXISTS` are safe, so it avoids all of them | reduce the two forms towards each other, one change at a time |  |
