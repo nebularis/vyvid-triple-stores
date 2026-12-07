@@ -301,6 +301,8 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-141](#tsd-141-a-walk-kept-among-a-sets-members-is-a-property-path-with-the-members-it-reaches-only-through-a-non-member-excluded-by-not-in-right-on-four-engines-up-to-6266-entries) | a walk kept among a set's members | not expressible by a path alone | ✔ the `NOT IN` form, costlier than the plain path from about 100 entries | ✔, costlier from about 1,200 entries. Jena ARQ 5.1.0 the same, dotNetRDF 3.5.2 near the plain path's | Observed, Documented |
 | [TSD-142](#tsd-142-fuseki-62-answers-a-114-kb-query-sent-by-get-and-refuses-a-571-kb-one-with-414-answers-both-by-post-and-jenas-client-sends-a-query-longer-than-2048-characters-by-post) | a long query sent over HTTP | not specified | not tested | not tested. **Fuseki 6.2.0: 571 KB by GET refused with 414, by POST answered. Jena's client posts above 2,048 characters** | Observed, Source |
 | [TSD-143](#tsd-143-rdflib-drops-an-optional-match-whose-group-is-a-sub-select-and-a-filter-on-an-outer-variable-where-the-same-optional-without-the-sub-select-matches) | an `OPTIONAL` holding a sub-select and a `FILTER` on an outer variable | a left join, the filter on the merged solution | ✘ no match | ✔ | Observed, Documented |
+| [TSD-144](#tsd-144-rdflib-orders-a-basic-graph-pattern-by-the-terms-bound-before-it-starts-so-a-chain-with-a-test-on-each-node-becomes-a-cross-product-of-the-tests) | ordering a basic graph pattern with a test on each node of a chain | not specified, an engine's choice | ✘ the tests run as a cross product, cubic for three | ✔ | Observed, Source |
+| [TSD-145](#tsd-145-dotnetrdf-orders-the-triple-patterns-of-a-unions-right-branch-without-joining-each-to-the-one-before-so-a-chain-there-runs-as-a-cross-product) | a chain in a `UNION`'s right branch | not specified, an engine's choice | not tested | not tested. **dotNetRDF 3.5.2: ordered without joins, 6.8 s where the left branch takes 0.003 s** | Observed, Source |
 
 ## 6. The findings
 
@@ -4039,6 +4041,49 @@ SELECT ?c ?hit WHERE { ?c <p> <x> . OPTIONAL { { SELECT DISTINCT ?hit WHERE { ?h
 **What it means for a project.** A generated query that joins a sub-select's result to an outer variable inside an `OPTIONAL` gives no match on rdflib. Join on a shared variable instead, by projecting the outer variable's name from the sub-select, or test with `EXISTS`. The departure is rdflib's to report upstream, if anyone does.
 
 **Reproduce it.** With `rdflib` and `pyoxigraph` installed, load the three triples above with `http://example.org/` IRIs and run both queries on `rdflib.Graph()` and `pyoxigraph.Store()`.
+
+### TSD-144. rdflib orders a basic graph pattern by the terms bound before it starts, so a chain with a test on each node becomes a cross product of the tests
+
+**Evidence:** Observed on rdflib 7.6.0, Python 3.14.7 on macOS arm64, on 2026-12-06, by a probe written apart from nebularis/lattice's Eligibility measurement ECC-1g, whose run on rdflib was stopped after nine hours. Source read at 7.6.0, `rdflib/plugins/sparql/evaluate.py` lines 285 to 292. A patch was tested on 7.6.0 and not built from source.
+
+**Context.** A walk among a set's members was unrolled into chains, each step tested for membership, `?r <p> ?u1 . ?u1 <p> ?u2 . ?u2 <p> ?u3 . ?u3 <p> <root> . ?u1 <m> <s> . ?u2 <m> <s> . ?u3 <m> <s>`.
+
+**What the store does.** The algebra orders the pattern along the chain, and `evalPart` sorts it again by how many of each pattern's terms are unbound in the context the pattern starts in, never counting what an earlier pattern binds. Every membership test then has one unbound term and runs first, each over every member.
+
+| Nodes in a tree of fan-out 4 | rdflib 7.6.0 | rdflib 7.6.0 with the patch |
+|---|---|---|
+| 100 | 4.6 s | 0.007 s |
+| 200 | 36 s | 0.009 s |
+| 400 | 286 s | not run |
+
+Oxigraph 0.5.13 and Jena ARQ 5.1.0 answered a `UNION` of two such chains over 2,000 nodes in 0.01 and 0.04 seconds.
+
+**Why.** The sort key is `len([n for n in t if ctx[n] is None])` over the context the pattern starts in. A greedy order that counts a variable bound once a pattern placed before it binds it gives the algebra's order back, and with it loaded LATTICE's suites that run on rdflib, 205 MORK compiler tests, 1,789 probe subtests and the conformance corpus, passed.
+
+**What it means for a project.** A pattern of several tests that each fix two terms, such as `?x <inScheme> <S>`, runs as their cross product on rdflib, cubic in the members for three of them. Write such a test after the step that binds its variable is not enough, since the sort discards the order. The departure is rdflib's to report upstream, if anyone does.
+
+**Reproduce it.** Build a tree of 200 nodes, each `<m> <s>` and each but the first `<p>` its parent `(i - 1) // 4`, and run the query above on `rdflib.Graph()`.
+
+### TSD-145. dotNetRDF orders the triple patterns of a `UNION`'s right branch without joining each to the one before, so a chain there runs as a cross product
+
+**Evidence:** Observed on dotNetRDF 3.5.2's Leviathan engine on .NET 10, macOS arm64, on 2026-12-06, by a single-file C# program written apart from nebularis/lattice's Eligibility measurement ECC-1g, where a query holding such a `UNION` did not answer in 300 seconds. Source read at tag v3.5.2, `Libraries/dotNetRdf.Core/Query/Optimisation/BaseQueryOptimiser.cs`, the loop over child graph patterns at the end of `Optimise`. No patch was built.
+
+**Context.** The chain of TSD-144, in one branch of a `UNION`.
+
+**What the store does.** The algebra printed by `ToAlgebra()` keeps the chain's order in a `UNION`'s left branch, alone, in a group of its own and inside an `OPTIONAL`. In the right branch it places `?u2 <m> <s>` before the step that binds `?u2`.
+
+| Nodes | the chain alone | on the left of `{ BIND(1 AS ?z) }` | on the right of it |
+|---|---|---|---|
+| 100 | 0.001 s | 0.002 s | 0.16 s |
+| 200 | 0.002 s | 0.001 s | 0.35 s |
+| 400 | 0.004 s | 0.003 s | 1.30 s |
+| 800 | 0.018 s | 0.003 s | 6.77 s |
+
+**Why.** `Optimise` passes the variables of each child graph pattern to the next, `ourVariables.AddRange(cgp.Variables)`, with no case for a union's branches, which are alternatives. The right branch receives a non-empty list, so it skips the branch that builds a connected order and takes one that moves a single pattern. Read from the source and not yet tested by a patch.
+
+**What it means for a project.** Put the costliest branch of a `UNION` first on dotNetRDF, or write each branch as a group the optimiser sees alone. A generated query with several alternatives of joined patterns can take quadratic time or worse in every branch but the first. The departure is dotNetRDF's to report upstream, if anyone does.
+
+**Reproduce it.** Build the tree of TSD-144 in a `Graph`, then run `SELECT (COUNT(*) AS ?c) WHERE { { BIND(1 AS ?z) } UNION { <the chain> } }` with `LeviathanQueryProcessor` over an `InMemoryDataset`, and print `query.ToAlgebra()`.
 
 ## 7. Corrections, and what they taught us
 
