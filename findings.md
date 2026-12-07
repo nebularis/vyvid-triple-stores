@@ -304,6 +304,8 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-144](#tsd-144-rdflib-orders-a-basic-graph-pattern-by-the-terms-bound-before-it-starts-so-a-chain-with-a-test-on-each-node-becomes-a-cross-product-of-the-tests) | ordering a basic graph pattern with a test on each node of a chain | not specified, an engine's choice | ✘ the tests run as a cross product, cubic for three | ✔ | Observed, Source |
 | [TSD-145](#tsd-145-dotnetrdf-orders-the-triple-patterns-of-a-unions-right-branch-without-joining-each-to-the-one-before-so-a-chain-there-runs-as-a-cross-product) | a chain in a `UNION`'s right branch | not specified, an engine's choice | not tested | not tested. **dotNetRDF 3.5.2: ordered without joins, 6.8 s where the left branch takes 0.003 s** | Observed, Source |
 | [TSD-146](#tsd-146-dotnetrdf-takes-time-quadratic-in-the-solutions-for-a-filter-not-exists-that-names-two-outer-variables-where-minus-over-the-same-pattern-stays-near-linear) | `FILTER NOT EXISTS { ?m <p> ?b }` after a join binding both | the same solutions as `MINUS` here, since both variables are bound | not tested | not tested. **dotNetRDF 3.5.2: 11 s at 2,000 nodes where `MINUS` takes 0.07 s** | Observed |
+| [TSD-147](#tsd-147-dotnetrdf-refuses-to-parse-a--inside-an-exists-that-sits-inside-brackets-in-an-expression) | `BIND(IF(EXISTS { :a :p ?x ; :q ?y }, …) AS ?d)` | a predicate-object list is a triples block like any other | not tested | not tested. **dotNetRDF 3.5.2: `RdfParseException`, unexpected end of tokens**, and parses with the list written as two patterns | Observed |
+| [TSD-148](#tsd-148-a-walk-kept-among-a-sets-members-read-from-a-graph-of-only-the-links-among-them-is-right-on-three-engines-when-the-path-ends-at-a-tested-variable-and-each-shorter-spelling-fails-or-slows-on-one) | `EXISTS { GRAPH <links> { ?candidate <p>+ ?t } FILTER (?t IN (<c>)) }` over a graph of the links among members | the walk among members, since no other link is in the graph | not tested | Oxigraph 0.5.13, Jena ARQ 5.1.0 and dotNetRDF 3.5.2 right. **`<p>*` to a constant is wrong on Oxigraph for a member with no link (TSD-08), and `<p>/<p>*` takes 13 times `<p>+` on Jena** | Observed |
 
 ## 6. The findings
 
@@ -4108,6 +4110,57 @@ On the 9,000-member tree of ECC-1h, with 18,000 closure pairs, the `NOT EXISTS` 
 **What it means for a project.** Where every variable the exclusion names is bound by the pattern before it, `MINUS` gives the same solutions, so a generated update or check on dotNetRDF writes `MINUS`. Where the exclusion shares no variable with the pattern, `MINUS` removes nothing and the forms differ, so the rewrite is not general.
 
 **Reproduce it.** Load a random tree of 2,000 nodes with `ex:broader` from each node to an earlier one, write `?m ex:w ?m` for every node and one step of `?m ex:w ?b`, then count `?m ex:w ?a . ?a ex:broader ?b` with each exclusion above.
+
+### TSD-147. dotNetRDF refuses to parse a `;` inside an `EXISTS` that sits inside brackets in an expression
+
+**Evidence:** Observed on dotNetRDF 3.5.2 through LATTICE's SPARQL testkit on .NET 10, macOS arm64, on 2026-12-07, by nebularis/lattice's Eligibility slice ECC-1k, where a generated decision that tested interval labels did not parse. Documented, since SPARQL 1.1's grammar gives a group graph pattern the same triples block wherever it stands. The source was not read.
+
+**Context.** A compiled decision is a `BIND(IF(EXISTS { … }, …))`, and the pattern inside the `EXISTS` read two properties of one subject, written with `;`.
+
+**What the store does.** `X` is `EXISTS { :a :pre ?l ; :last ?h }`, after `PREFIX : <urn:x:>` and a pattern that binds `?c`.
+
+| Where `X` stands | dotNetRDF 3.5.2 |
+|---|---|
+| `BIND(IF(X, "P", "D") AS ?d)`, also with `NOT EXISTS`, with full IRIs, and in an update's `WHERE` | `RdfParseException`, "Unexpected end of Tokens while trying to parse an EXISTS/NOT EXISTS function" |
+| `BIND(COALESCE(X, false) AS ?d)`, `BIND((X) AS ?d)` | the same exception |
+| `FILTER(IF(X, true, false))`, `SELECT ?c (IF(X, "P", "D") AS ?d)` | the same exception |
+| `BIND(X AS ?d)`, `BIND(!X AS ?d)`, `BIND(X \|\| false AS ?d)`, `BIND(false \|\| X AS ?d)` | parses |
+| `FILTER(X)`, `SELECT ?c (X AS ?d)` | parses |
+| `BIND(IF(EXISTS { :a :pre ?l . :a :last ?h }, "P", "D") AS ?d)`, the list written as two patterns | parses, and gave the right rows in the decision that met it |
+| `BIND(IF(EXISTS { :a :pre ?l , ?h }, …) AS ?d)`, an object list, and `EXISTS { ?c :pre [ :q ?l ] }` | parses |
+
+So the fault needs the `;` and a bracket around the `EXISTS` that belongs to a function call or to the expression itself. The bracket of `FILTER( … )` and of `BIND( … AS … )` does not count.
+
+**Why.** Not read from the source. A hypothesis is that the parser collects the tokens of a bracketed argument up to a token it takes for the argument's end, and takes `;` for one. TSD-102 and TSD-122 record that an `EXISTS` inside an expression is parsed apart from the query around it.
+
+**What it means for a project.** A generator writes every triple pattern inside an `EXISTS` in full, with no `;`, wherever the `EXISTS` can stand in a function's argument, which a compiled `IF(EXISTS …)` always does.
+
+**Reproduce it.** Parse `PREFIX : <urn:x:> SELECT ?c ?d WHERE { GRAPH :d { ?c :p ?o } BIND(IF(EXISTS { :a :pre ?l ; :last ?h }, "P", "D") AS ?d) }`, then with `. :a` in place of `;`.
+
+### TSD-148. A walk kept among a set's members, read from a graph of only the links among them, is right on three engines when the path ends at a tested variable, and each shorter spelling fails or slows on one
+
+**Evidence:** Observed on pyoxigraph 0.5.13, Jena ARQ 5.1.0 and dotNetRDF 3.5.2 on .NET 10, all in memory, on macOS arm64 on 2026-12-07, by `spikes/eligibility-walk-forms/member_links.py` of nebularis/lattice, slice ECC-1k. rdflib was not run. Each decision was compared with a walk among members computed in Python.
+
+**Context.** TSD-141 keeps a walk among a set's members by listing the members the plain path reaches only through a non-member, and the list grows with the data. A derived closure among members removes the list at about seven triples a member on a tree seven deep. A graph holding only the links whose two ends are members costs one triple a link, is written by one `INSERT`, and a path inside it cannot leave the members.
+
+**What the store does.** 28 scheme versions, 22 of three to six members with stray links and cycles through a non-member, and 6 of about 9,000 members seven deep. The decision is `IF` over `EXISTS` for each candidate member, below a required concept and not below or above an excluded one. Seconds are for all candidates of a 9,000-member version, the range over the six.
+
+| Spelling of "below `<c>`" inside `GRAPH <links>` | Oxigraph | Jena ARQ | dotNetRDF |
+|---|---|---|---|
+| `?candidate IN (<c>) \|\| EXISTS { … { ?candidate <p>+ ?t } FILTER (?t IN (<c>)) }` | right, 0.09 to 0.11 s | right, 1.64 to 1.80 s | right, 0.96 to 1.14 s |
+| `?candidate = <c> \|\| EXISTS { … { ?candidate <p>+ <c> } }` | right, 0.10 to 0.13 s | right, 1.57 to 1.69 s | right, 0.35 to 0.41 s |
+| `?candidate = <c> \|\| EXISTS { … { ?candidate <p>/<p>* <c> } }` | right, 0.92 to 1.02 s | right, 22.1 to 22.4 s | right, 0.31 to 0.37 s |
+| `EXISTS { … { ?candidate <p>* <c> } }` | **wrong for `<c>` itself in two versions** where `<c>` has no link among members | right, 1.53 to 1.82 s | right, 0.34 to 0.39 s |
+
+The derived closure among members, read by one triple pattern on the same versions, took 0.09 to 0.11 s, 0.67 to 0.73 s and 0.41 to 0.58 s. The links graph held 8,999 and 8,987 triples and was written in 0.02 to 0.10 s, 0.13 to 0.14 s and 0.24 to 0.33 s, where the closure held 63,413 and took 0.4 s, 27 s and 10 s to write.
+
+The last spelling is TSD-08. A member with no link among members is in no triple of the links graph, so its zero-length path gets no row on Oxigraph. The second spelling has `+` with a constant end inside `EXISTS`, which TSD-112 records as wrong on dotNetRDF where nothing leads to the constant. It was right here in every version, two of which have a required concept nothing leads to, with the candidate bound outside and the path inside a `GRAPH` block. TSD-Q41 has not found what separates the forms, so the result is not a reason to rely on it.
+
+**Why.** Not read from any source.
+
+**What it means for a project.** A generator that reads a links graph writes the concept itself as an equality and ends the path at a variable tested by `IN`, the first spelling, which is the only one of the four with no recorded fault on an engine and no slow engine. It costs dotNetRDF about three times the constant end.
+
+**Reproduce it.** From the root of nebularis/lattice, `mise exec dotnet@10.0 -- python spikes/eligibility-walk-forms/member_links.py`.
 
 ## 7. Corrections, and what they taught us
 
