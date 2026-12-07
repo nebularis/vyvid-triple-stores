@@ -303,6 +303,7 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-143](#tsd-143-rdflib-drops-an-optional-match-whose-group-is-a-sub-select-and-a-filter-on-an-outer-variable-where-the-same-optional-without-the-sub-select-matches) | an `OPTIONAL` holding a sub-select and a `FILTER` on an outer variable | a left join, the filter on the merged solution | ✘ no match | ✔ | Observed, Documented |
 | [TSD-144](#tsd-144-rdflib-orders-a-basic-graph-pattern-by-the-terms-bound-before-it-starts-so-a-chain-with-a-test-on-each-node-becomes-a-cross-product-of-the-tests) | ordering a basic graph pattern with a test on each node of a chain | not specified, an engine's choice | ✘ the tests run as a cross product, cubic for three | ✔ | Observed, Source |
 | [TSD-145](#tsd-145-dotnetrdf-orders-the-triple-patterns-of-a-unions-right-branch-without-joining-each-to-the-one-before-so-a-chain-there-runs-as-a-cross-product) | a chain in a `UNION`'s right branch | not specified, an engine's choice | not tested | not tested. **dotNetRDF 3.5.2: ordered without joins, 6.8 s where the left branch takes 0.003 s** | Observed, Source |
+| [TSD-146](#tsd-146-dotnetrdf-takes-time-quadratic-in-the-solutions-for-a-filter-not-exists-that-names-two-outer-variables-where-minus-over-the-same-pattern-stays-near-linear) | `FILTER NOT EXISTS { ?m <p> ?b }` after a join binding both | the same solutions as `MINUS` here, since both variables are bound | not tested | not tested. **dotNetRDF 3.5.2: 11 s at 2,000 nodes where `MINUS` takes 0.07 s** | Observed |
 
 ## 6. The findings
 
@@ -4084,6 +4085,29 @@ Oxigraph 0.5.13 and Jena ARQ 5.1.0 answered a `UNION` of two such chains over 2,
 **What it means for a project.** Put the costliest branch of a `UNION` first on dotNetRDF, or write each branch as a group the optimiser sees alone. A generated query with several alternatives of joined patterns can take quadratic time or worse in every branch but the first. The departure is dotNetRDF's to report upstream, if anyone does.
 
 **Reproduce it.** Build the tree of TSD-144 in a `Graph`, then run `SELECT (COUNT(*) AS ?c) WHERE { { BIND(1 AS ?z) } UNION { <the chain> } }` with `LeviathanQueryProcessor` over an `InMemoryDataset`, and print `query.ToAlgebra()`.
+
+### TSD-146. dotNetRDF takes time quadratic in the solutions for a `FILTER NOT EXISTS` that names two outer variables, where `MINUS` over the same pattern stays near linear
+
+**Evidence:** Observed on dotNetRDF 3.5.2's Leviathan engine through LATTICE's SPARQL testkit on .NET 10, macOS arm64, on 2026-12-07, by nebularis/lattice's Eligibility slice ECC-1h, where the step of a generated closure update did not answer in 300 seconds on 9,000 members. The source was not read.
+
+**Context.** A generated update grows a transitive closure one step a round, adding only the pairs not yet written, so its `WHERE` joins the closure to the relation and excludes the pairs the closure already holds.
+
+**What the store does.** On a random tree of n nodes, after the reflexive pairs and one step were written, the step's `WHERE` was counted with each form of the exclusion. Both forms gave the same count at every size.
+
+| Nodes | `MINUS { GRAPH <g> { ?m <w> ?b } }` | `FILTER NOT EXISTS { GRAPH <g> { ?m <w> ?b } }` | `FILTER NOT EXISTS { ?m <w> ?b }`, everything in the default graph |
+|---|---|---|---|
+| 250 | 0.02 s | 0.28 s | not run |
+| 500 | 0.02 s | 1.15 s | not run |
+| 1,000 | 0.06 s | 2.50 s | 1.52 s |
+| 2,000 | 0.07 s | 10.99 s | 9.21 s |
+
+On the 9,000-member tree of ECC-1h, with 18,000 closure pairs, the `NOT EXISTS` form did not answer in 60 s and `MINUS` answered in 0.32 s. The `GRAPH` block is not the cause, since the default-graph form grows the same way.
+
+**Why.** Not read from the source. The growth, about four times for each doubling, fits an inner pattern evaluated once for each outer solution without the outer bindings, which TSD-95 records for a `FILTER` inside `EXISTS`.
+
+**What it means for a project.** Where every variable the exclusion names is bound by the pattern before it, `MINUS` gives the same solutions, so a generated update or check on dotNetRDF writes `MINUS`. Where the exclusion shares no variable with the pattern, `MINUS` removes nothing and the forms differ, so the rewrite is not general.
+
+**Reproduce it.** Load a random tree of 2,000 nodes with `ex:broader` from each node to an earlier one, write `?m ex:w ?m` for every node and one step of `?m ex:w ?b`, then count `?m ex:w ?a . ?a ex:broader ?b` with each exclusion above.
 
 ## 7. Corrections, and what they taught us
 
