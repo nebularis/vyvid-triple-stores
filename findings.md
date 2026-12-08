@@ -306,6 +306,8 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-146](#tsd-146-dotnetrdf-takes-time-quadratic-in-the-solutions-for-a-filter-not-exists-that-names-two-outer-variables-where-minus-over-the-same-pattern-stays-near-linear) | `FILTER NOT EXISTS { ?m <p> ?b }` after a join binding both | the same solutions as `MINUS` here, since both variables are bound | not tested | not tested. **dotNetRDF 3.5.2: 11 s at 2,000 nodes where `MINUS` takes 0.07 s** | Observed |
 | [TSD-147](#tsd-147-dotnetrdf-refuses-to-parse-a--inside-an-exists-that-sits-inside-brackets-in-an-expression) | `BIND(IF(EXISTS { :a :p ?x ; :q ?y }, …) AS ?d)` | a predicate-object list is a triples block like any other | not tested | not tested. **dotNetRDF 3.5.2: `RdfParseException`, unexpected end of tokens**, and parses with the list written as two patterns | Observed |
 | [TSD-148](#tsd-148-a-walk-kept-among-a-sets-members-read-from-a-graph-of-only-the-links-among-them-is-right-on-three-engines-when-the-path-ends-at-a-tested-variable-and-each-shorter-spelling-fails-or-slows-on-one) | `EXISTS { GRAPH <links> { ?candidate <p>+ ?t } FILTER (?t IN (<c>)) }` over a graph of the links among members | the walk among members, since no other link is in the graph | not tested | Oxigraph 0.5.13, Jena ARQ 5.1.0 and dotNetRDF 3.5.2 right. **`<p>*` to a constant is wrong on Oxigraph for a member with no link (TSD-08), and `<p>/<p>*` takes 13 times `<p>+` on Jena** | Observed |
+| [TSD-149](#tsd-149-rdflib-evaluates-p-with-one-python-call-a-step-so-a-chain-of-about-990-steps-raises-recursionerror) | `<v> <p>* ?w` over a chain of n steps | every node the path reaches, whatever n | ✗ `RecursionError` from about 990 steps at Python's default limit of 1,000 | ✔ at 5,000 steps | Observed |
+| [TSD-150](#tsd-150-rdflib-does-not-give-a-filter-inside-a-graph-block-inside-not-exists-the-variables-bound-outside-the-not-exists) | `FILTER NOT EXISTS { GRAPH <g> { ?b :n ?y FILTER (?y > ?x) } }` with `?x` bound outside | the outer solution is substituted into the pattern, so the filter sees `?x` | ✗ the filter is an error, so the `NOT EXISTS` holds for every solution. Right with the filter after the `GRAPH` block | ✔ | Observed, Documented |
 
 ## 6. The findings
 
@@ -4161,6 +4163,46 @@ The last spelling is TSD-08. A member with no link among members is in no triple
 **What it means for a project.** A generator that reads a links graph writes the concept itself as an equality and ends the path at a variable tested by `IN`, the first spelling, which is the only one of the four with no recorded fault on an engine and no slow engine. It costs dotNetRDF about three times the constant end.
 
 **Reproduce it.** From the root of nebularis/lattice, `mise exec dotnet@10.0 -- python spikes/eligibility-walk-forms/member_links.py`.
+
+### TSD-149. rdflib evaluates `p*` with one Python call a step, so a chain of about 990 steps raises `RecursionError`
+
+**Evidence:** Observed on rdflib 7.6.0, Python 3.14, macOS arm64, on 2026-12-08, by nebularis/lattice's slice ECC-1l, where the generated read of a version's members failed on a history of 1,599 versions. pyoxigraph 0.5.13 was run beside it. The traceback names `rdflib/paths.py`, `_fwd`, which was not read further.
+
+**Context.** A read walked `$version pat:previousVersion* ?w` back along a chain of versions, one link a version.
+
+**What the store does.** A chain of n links `v(i+1) ex:prev v(i)`, and `SELECT ?w WHERE { <vn> ex:prev* ?w }`.
+
+| n | rdflib 7.6.0 | pyoxigraph 0.5.13 |
+|---|---|---|
+| 900 | 901 rows | 901 rows |
+| 990 | `RecursionError` | 991 rows |
+| 1,100 and 5,000 | `RecursionError` | 1,101 and 5,001 rows |
+
+**Why.** The traceback shows `_fwd` calling itself once for each step of the path, so the depth of the Python stack is the length of the chain. The limit was Python's default, 1,000.
+
+**What it means for a project.** A query that walks a chain with `*` cannot be run on rdflib once the chain can pass about 990 steps, unless the caller raises the recursion limit. A read that should stay within a bounded stretch of a chain is written so that the path cannot leave it, or with no path.
+
+**Reproduce it.** Build the chain in an `rdflib.Graph` and run the query, at 900 and at 990.
+
+### TSD-150. rdflib does not give a `FILTER` inside a `GRAPH` block inside `NOT EXISTS` the variables bound outside the `NOT EXISTS`
+
+**Evidence:** Observed on rdflib 7.6.0, Python 3.14, macOS arm64, on 2026-12-08, by nebularis/lattice's slice ECC-1l, where a read compared a position inside a `NOT EXISTS` with one bound outside it and kept members it should have dropped. pyoxigraph 0.5.13 was run beside it. Documented, since SPARQL 1.1 section 8.1 substitutes the outer solution into the pattern of an `EXISTS` before it is evaluated. The source was not read.
+
+**Context.** TSD-34 has a generated `NOT EXISTS` name its graph. This is a filter inside that named graph block.
+
+**What the store does.** Graph `<g>` holds `a1 :n 1`, `a2 :n 2` and `a3 :n 3`. Each query asks for the `?a` with no larger value, which is `a3`.
+
+| The `NOT EXISTS` in `SELECT ?a WHERE { GRAPH <g> { ?a :n ?x FILTER NOT EXISTS { … } } }` | rdflib 7.6.0 | pyoxigraph 0.5.13 |
+|---|---|---|
+| `GRAPH <g> { ?b :n ?y FILTER (?y > ?x) }`, the filter inside the block | `a1`, `a2`, `a3` | `a3` |
+| `GRAPH <g> { ?b :n ?y } FILTER (?y > ?x)`, the filter after the block | `a3` | `a3` |
+| `?b :n ?y FILTER (?y > ?x)`, no inner `GRAPH` | `a3` | `a3` |
+
+**Why.** Not read from the source. A hypothesis is that rdflib evaluates the inner `GRAPH` block with a context that has forgotten the outer solution, so `?x` is unbound, the filter is an error, and nothing matches.
+
+**What it means for a project.** A generator that names the graph inside a `NOT EXISTS`, as TSD-34 asks, writes any filter over an outer variable after the `GRAPH` block and inside the `NOT EXISTS`. The wrong form fails silently, by keeping every solution.
+
+**Reproduce it.** Load the three triples into graph `<g>` of an `rdflib.Dataset` and run the first and second forms.
 
 ## 7. Corrections, and what they taught us
 
