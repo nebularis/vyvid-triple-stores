@@ -308,6 +308,8 @@ The two are not interchangeable. Some functions accept only a variable (`BOUND`)
 | [TSD-148](#tsd-148-a-walk-kept-among-a-sets-members-read-from-a-graph-of-only-the-links-among-them-is-right-on-three-engines-when-the-path-ends-at-a-tested-variable-and-each-shorter-spelling-fails-or-slows-on-one) | `EXISTS { GRAPH <links> { ?candidate <p>+ ?t } FILTER (?t IN (<c>)) }` over a graph of the links among members | the walk among members, since no other link is in the graph | not tested | Oxigraph 0.5.13, Jena ARQ 5.1.0 and dotNetRDF 3.5.2 right. **`<p>*` to a constant is wrong on Oxigraph for a member with no link (TSD-08), and `<p>/<p>*` takes 13 times `<p>+` on Jena** | Observed |
 | [TSD-149](#tsd-149-rdflib-evaluates-p-with-one-python-call-a-step-so-a-chain-of-about-990-steps-raises-recursionerror) | `<v> <p>* ?w` over a chain of n steps | every node the path reaches, whatever n | ✗ `RecursionError` from about 990 steps at Python's default limit of 1,000 | ✔ at 5,000 steps | Observed |
 | [TSD-150](#tsd-150-rdflib-does-not-give-a-filter-inside-a-graph-block-inside-not-exists-the-variables-bound-outside-the-not-exists) | `FILTER NOT EXISTS { GRAPH <g> { ?b :n ?y FILTER (?y > ?x) } }` with `?x` bound outside | the outer solution is substituted into the pattern, so the filter sees `?x` | ✗ the filter is an error, so the `NOT EXISTS` holds for every solution. Right with the filter after the `GRAPH` block | ✔ | Observed, Documented |
+| [TSD-151](#tsd-151-oxigraph-0513-joins-through-a-computed-variable-as-a-cartesian-product-and-coalesce-with-a-bound-fallback-makes-it-a-keyed-join) | a `GRAPH` pattern joined to a second through a variable bound by `BIND` to `STR(?k)` | not specified, an engine's choice | not tested | not tested. **Oxigraph 0.5.13 joins through a variable bound by `BIND` to `STR`, a cast, `IF`, `STRDT` or `CONCAT` as a cartesian product, and `COALESCE` with a bound fallback makes it a keyed join.** | Observed, Source |
+| [TSD-152](#tsd-152-oxigraph-0513-never-reorders-the-joins-inside-an-exists-or-not-exists-so-two-patterns-joined-inside-one-cost-their-product-for-every-outer-row) | a `FILTER NOT EXISTS` holding two patterns and a filter on an outer variable, against a `MINUS` of the inner pattern | not specified, an engine's choice | not tested | not tested. **Oxigraph 0.5.13 never reorders the joins inside an `EXISTS` or `NOT EXISTS`, so two joined patterns inside one cost their product for every outer row.** | Observed, Source |
 
 ## 6. The findings
 
@@ -4203,6 +4205,34 @@ The last spelling is TSD-08. A member with no link among members is in no triple
 **What it means for a project.** A generator that names the graph inside a `NOT EXISTS`, as TSD-34 asks, writes any filter over an outer variable after the `GRAPH` block and inside the `NOT EXISTS`. The wrong form fails silently, by keeping every solution.
 
 **Reproduce it.** Load the three triples into graph `<g>` of an `rdflib.Dataset` and run the first and second forms.
+
+### TSD-151. Oxigraph 0.5.13 joins through a computed variable as a cartesian product, and `COALESCE` with a bound fallback makes it a keyed join
+
+**Evidence:** Observed on pyoxigraph 0.5.13, and read from source at Oxigraph tag `v0.5.13`, commit `2837810c`. Oxigraph's main branch was read on 2026-12-08 and holds the same rule, but was not run. No other engine was measured.
+
+**Context.** The probe `spikes/audit-derived-structures/keyed_join_shapes.py` and the benchmark `benchmark/mork-rdf-lookup-cost`, both in the nebularis/lattice repository. On this rule the compiled MORK lookups in the benchmark went from 12 s to 0.03 s a query at 8,000 by 8,000. Compare TSD-42 and TSD-64, which are about joins on a graph name and on a cast key.
+
+**What the store does.** `SELECT ?r ?c WHERE { GRAPH <s> { ?r ex:ref ?k } BIND (STR(?k) AS ?s) GRAPH <k> { ?c ex:codeKey ?s } }` costs the number of records times the number of members. With `BIND (COALESCE(STR(?k), ?k) AS ?s)` it costs their sum and returns the same rows. At 4,000 records by 4,000 members, on pyoxigraph 0.5.13, the plain `STR` form took 1.06 s and the `COALESCE` form 0.009 s. At 16,000 by 16,000 the `COALESCE` form took 0.042 s. The rows were the same in each.
+
+**Why.** Read from source. `lib/sparopt/src/type_inference.rs` types `STR` and most built-in functions as a literal or unbound, since an expression can raise an error, and an `Extend` gives its variable that type. `has_common_variables` and `join_key_variables` in `lib/sparopt/src/optimizer.rs`, lines 917 to 939, leave any possibly unbound variable out of a join's keys. A join with no keys runs as a cartesian product in `lib/spareval/src/eval.rs`. `COALESCE` clears the unbound mark as soon as one argument cannot be unbound, at `type_inference.rs` lines 286 to 296.
+
+**What does not help.** A `COALESCE` with one argument, `FILTER (BOUND(?s))` after the `BIND`, the `BIND` in a subquery, and the `BIND` placed after the key pattern.
+
+**What is also linear.** A plain rename `BIND (?k AS ?s)`, a key stored as a triple on both sides, and a constant from `VALUES`.
+
+**What it means for a project.** The two forms differ only where the inner expression raises an error. Plain `STR` leaves the variable unbound, which joins every member. The fallback binds the raw term.
+
+### TSD-152. Oxigraph 0.5.13 never reorders the joins inside an `EXISTS` or `NOT EXISTS`, so two patterns joined inside one cost their product for every outer row
+
+**Evidence:** Observed on pyoxigraph 0.5.13, and read from source at the same tag and commit as TSD-151. Oxigraph's main branch was read on 2026-12-08 and adds an `optimize_exists` step that may change this, but it was not run.
+
+**Context.** The same probe and benchmark as TSD-151. Compare TSD-150, a `FILTER` inside a `NOT EXISTS` on rdflib.
+
+**What the store does.** A `FILTER NOT EXISTS` holding two patterns and a filter on an outer variable took 5.9 s at 500 outer rows by 500 inner matches. The same absence check written as a `MINUS` of the inner pattern took 0.0017 s, with the same rows. A `FILTER EXISTS` holding one pattern is linear, since the outer row is passed in and the pattern is an index lookup.
+
+**Why.** Read from source. `reorder_joins` on a filter reorders only the pattern the filter applies to, and not the patterns inside the filter's expression, at `lib/sparopt/src/optimizer.rs` lines 733 to 735. So a join inside an `EXISTS` keeps the default hash join with no keys.
+
+**What it means for a project.** Keep one pattern inside a `NOT EXISTS`, or write the absence check as a `MINUS`.
 
 ## 7. Corrections, and what they taught us
 
